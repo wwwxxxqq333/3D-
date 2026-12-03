@@ -1,0 +1,62 @@
+<library path="manda_bt_plugins">
+  <!--
+    manda 自定义行为树节点（nav2_behavior_tree 插件类别）
+
+    MandaHealthGate —— 恢复流程健康门（任务书第四节）
+      健康 ⇒ SUCCESS，允许清图 / 原地旋转 / 重规划；
+      不健康或健康汇总停更 ⇒ FAILURE，恢复子节点失败，
+      外层 RecoveryNode 结束本任务，不做任何自动旋转。
+      默认 fail_open=false（失败关闭），无法确认健康就不许让车动。
+  -->
+  <class name="MandaHealthGate"
+         type="manda_bt::MandaHealthGate"
+         base_class_type="BT::ConditionNode">
+    <description>
+      在自动恢复（Spin / 重规划）之前校验 /perception_health：
+      传感器、TF、底盘、代价图订阅、运动执行权都必须健康。
+    </description>
+  </class>
+
+  <!--
+    MandaSafeRotate —— 可变角度恢复旋转（取代固定 90° 的 <Spin>）
+      按 30° 步长从最小幅值开始选角度，每个候选先做旋转扫掠碰撞检查，
+      再用 ComputePathToPose(start/use_start) 预验旋转后能否规划出阿克曼路径，
+      两者都通过才真正下发 wz。找不到安全角度时返回 FAILURE，车不动。
+  -->
+  <class name="MandaSafeRotate"
+         type="manda_bt::MandaSafeRotate"
+         base_class_type="BT::StatefulActionNode">
+    <description>
+      恢复旋转：候选角度生成 + 旋转扫掠 + 旋转后路径预验 + 自闭环执行。
+    </description>
+  </class>
+
+  <!--
+    MandaNearBranchRouter —— 近距离分支统一入口（2026-12-01）
+
+      把 JSON 航点已有的近距离决策补进 RViz 的 NavigateToPose 路径，
+      让"两个入口走同一套策略"。复用 manda_multimode_navigation 的
+      /execute_leg，不重写蟹行运动学。
+
+      mode="route"（放在 BT 最外层 Fallback 第一支）：
+        pos_tol(3cm) < 距离 ≤ max_dist(1m) ⇒ 调 /execute_leg
+            （协调器按 |Δyaw| 与 yaw_skip_deg 选择"直接蟹行"或"先转后蟹"）
+          SUCCESS                       ⇒ 整条任务成功
+          FAILURE(不适用/几何不可行)     ⇒ 落到原阿克曼+原地旋转导航
+          取消/急停/接管/执行失败/超时   ⇒ 置黑板 near_branch_abort=true
+
+      mode="guard"（放在原导航分支最前面）：
+        读到 near_branch_abort=true ⇒ FAILURE，使整条阿克曼分支失败，
+        **不降级绕过保护**；无标志则 SUCCESS 放行。
+
+      本节点不申请执行权、不发布任何速度 —— 执行权由协调器统一管理。
+  -->
+  <class name="MandaNearBranchRouter"
+         type="manda_bt::MandaNearBranchRouter"
+         base_class_type="BT::StatefulActionNode">
+    <description>
+      近距离分支路由：1m 内交给 /execute_leg（蟹行 / 先转后蟹），
+      超出阈值或几何不可行时交回原阿克曼+旋转导航。
+    </description>
+  </class>
+</library>

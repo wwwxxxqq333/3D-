@@ -1,0 +1,43 @@
+[Unit]
+# manda 定位链健康守护（只读监视 + 明确结论，默认不改定位）
+#
+# 2026-10-29 事故背景：AMCL 的 message_filter 队列卡满后永久丢帧，
+# 于是 map→odom_combined 消失，RViz 报 "No tf data / Fixed Frame [map]
+# does not exist"，车模空白。全过程没有任何节点报错，只能靠人盯着 RViz 猜。
+# 本服务把雷达/轮速/IMU/EKF/AMCL 五段分别判定并直接给出"该修哪一段"。
+#
+# 默认【不】自动重播种：车若被搬动过，用 pose_memory 的旧位姿重播种会把
+# AMCL 拉到错误位置。需要时手工执行：
+#     python3 /nvme/sunrise/manda_cpy/tools/localization_watchdog.py --watch --reseed
+Description=manda localization chain watchdog (read-only diagnostics)
+Documentation=file:/nvme/sunrise/manda_cpy/tools/localization_watchdog.py
+After=manda-localization.service
+Wants=manda-localization.service
+RequiresMountsFor=/nvme/sunrise/manda_cpy
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sunrise
+Group=sunrise
+SupplementaryGroups=dialout
+Environment=HOME=/home/sunrise
+Environment=ROS_DOMAIN_ID=42
+Environment=ROS_LOCALHOST_ONLY=0
+Environment=RCUTILS_LOGGING_BUFFERED_STREAM=1
+EnvironmentFile=-/nvme/sunrise/manda_cpy/src/manda_bringup/config/manda.env
+WorkingDirectory=/nvme/sunrise/manda_cpy
+ExecStart=/bin/bash -lc '\
+  set -u; \
+  source /opt/ros/humble/setup.bash; \
+  source /nvme/sunrise/manda_cpy/install/setup.bash; \
+  exec python3 /nvme/sunrise/manda_cpy/tools/localization_watchdog.py --watch'
+# 导航 motion_guard 运行时，降低只读检查频率并交由其独占扫描-地图拟合，避免重复计算。
+# 异常退出自动拉起
+Restart=always
+RestartSec=5
+StartLimitBurst=0
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

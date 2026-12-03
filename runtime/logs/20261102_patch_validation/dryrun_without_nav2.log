@@ -1,0 +1,32 @@
+[INFO] [launch]: All log files can be found below /home/sunrise/.ros/log/2026-11-02-13-44-29-833448-ubuntu-27828
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [manda] ROS_DOMAIN_ID=42
+[INFO] [json_waypoint_navigator-1]: process started with pid [27840]
+[INFO] [crab_to_pose_node-2]: process started with pid [27842]
+[INFO] [multimode_leg_executor-3]: process started with pid [27844]
+[multimode_leg_executor-3] [INFO] [1793598270.101602862] [multimode_leg_executor]: [LEG] 蟹形方向锥: 实测轮角 90°：前进 |φ|<=90° 或后退 |φ|>=90°（Vx 可负）（有效上限 90.0°；必须与底盘桥一致）
+[multimode_leg_executor-3] [INFO] [1793598270.102997556] [multimode_leg_executor]: [LEG] 启动摘要: multimode=启用 dry_run=1 allow_crab(节点)=1 可横移=1 可反向=1 末位姿验收=位置<=0.050 m 且 朝向<=5.0°
+[multimode_leg_executor-3] [INFO] [1793598270.104804723] [multimode_leg_executor]: [LEG-POLICY] 近点蟹行优先: 距离<=1.00 m | 支1 保持出发朝向(|Δyaw|<=3.0°) | 支2 先转后蟹(|Δyaw|>3.0°，转角=angleDiff 现算)
+[crab_to_pose_node-2] [INFO] [1793598270.104524924] [crab_to_pose]: [CRAB-CAP] 有效轮角上限 90.0°（协议 90.0° / 实测 90.0° / 允许未验证 0）
+[crab_to_pose_node-2] [INFO] [1793598270.113211084] [crab_to_pose]: footprint: 4 个顶点 (已含 padding 0.010 m)
+[multimode_leg_executor-3] [INFO] [1793598270.144059593] [multimode_leg_executor]: [LEG] 受限近距离分支已启用：候选仅 B（保持朝向）/ C（先转后移）/ R；不调用规划器，不做旋转区搜索与途中重决策
+[json_waypoint_navigator-1] [INFO] [1793598270.170179624] [json_waypoint_navigator]: [近距离] 分流配置: enable=1 (与 multimode_enable=1 同时为 true 才生效) 距离阈值=1.000 m 朝向容差=3.00° 位置容差=0.050 m
+[json_waypoint_navigator-1] [INFO] [1793598270.196310355] [json_waypoint_navigator]: 多模式任务层已启用: action=execute_leg allow_crab=1 dry_run=1（离站对齐/过门对正不再重复执行）
+[json_waypoint_navigator-1] [INFO] [1793598270.197417649] [json_waypoint_navigator]: [多模式] dry-run=true：整条任务只读预演，不发送 NavigateToPose/Spin/ExecuteLeg
+[crab_to_pose_node-2] [INFO] [1793598270.203218498] [crab_to_pose]: CrabToPose 已就绪 | max_speed=0.050 m/s pos_tol=0.025 m yaw_hold=5.0° control=20Hz require_wheel_ready=0
+[json_waypoint_navigator-1] [INFO] [1793598270.287084715] [json_waypoint_navigator]: 尝试加载航点文件: /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+[json_waypoint_navigator-1] [INFO] [1793598270.287270539] [json_waypoint_navigator]: 航点文件未声明 gates，过门功能自动关闭（只走普通导航）
+[json_waypoint_navigator-1] [INFO] [1793598270.287312839] [json_waypoint_navigator]: 成功加载 4 个航点
+[json_waypoint_navigator-1] [INFO] [1793598270.287365763] [json_waypoint_navigator]: footprint: 4 个顶点, 参数已加载
+[json_waypoint_navigator-1] [INFO] [1793598270.287389538] [json_waypoint_navigator]: JSON 航点导航器已启动
+[json_waypoint_navigator-1] [INFO] [1793598270.287398188] [json_waypoint_navigator]: 航点文件: /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+[json_waypoint_navigator-1] [INFO] [1793598270.287405563] [json_waypoint_navigator]: 已加载 4 个航点
+[json_waypoint_navigator-1] [INFO] [1793598270.287411763] [json_waypoint_navigator]: 全局坐标系: map, 基座坐标系: base_footprint
+[json_waypoint_navigator-1] [INFO] [1793598270.287418213] [json_waypoint_navigator]: 航点间等待: 启用
+[json_waypoint_navigator-1] [INFO] [1793598270.287423713] [json_waypoint_navigator]: 定位就绪门控: 启用, 话题=/pose_memory/ready, 等待上限=90.0 秒, 状态有效期=3.0 秒
+[json_waypoint_navigator-1] [INFO] [1793598270.287437288] [json_waypoint_navigator]: 到点判定阈值: 距离<=0.100 m, 角度<=0.600 rad
+[json_waypoint_navigator-1] [INFO] [1793598270.287445513] [json_waypoint_navigator]: 到点精修: 可用 (最多 2 次, 单次超时 30 秒, 静稳等待 0.50 秒) —— 由每个航点的 enable_refine 决定是否执行
+[multimode_leg_executor-3] [INFO] [1793598270.290832298] [multimode_leg_executor]: 多模式协调器已就绪 | dry_run=1 allow_crab=1 R_min=0.50 pos_tol=0.050
+[json_waypoint_navigator-1] [INFO] [1793598272.287542422] [json_waypoint_navigator]: ===== DRY-RUN 模式：只评估，不发送任何导航目标或旋转指令 =====
+[json_waypoint_navigator-1] [ERROR] [1793598277.314527049] [json_waypoint_navigator]: 代价图不可用，无法做安全评估: 未收到代价图 /global_costmap/costmap（nav2 未激活？）
+[ERROR] [json_waypoint_navigator-1]: process has died [pid 27840, exit code 1, cmd '/nvme/sunrise/manda_cpy/install/waypoint_action_publisher/lib/waypoint_action_publisher/json_waypoint_navigator --ros-args -r __node:=json_waypoint_navigator --params-file /tmp/launch_params_ubnmsh04'].

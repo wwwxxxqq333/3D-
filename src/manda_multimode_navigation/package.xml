@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>manda_multimode_navigation</name>
+  <version>1.0.0</version>
+  <description>
+    四驱四转向投喂机器人多模式导航：受控横移执行器 CrabToPose 与点间多模式协调器
+    （0x01 阿克曼 / 0x02 斜移 / 0x04 原地旋转的候选决策、碰撞预检、执行与 dry-run）。
+  </description>
+  <maintainer email="manda@example.com">manda</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>manda_motion_interfaces</depend>
+  <depend>manda_collision_check</depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

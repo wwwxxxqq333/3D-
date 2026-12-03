@@ -1,0 +1,92 @@
+cmake_minimum_required(VERSION 3.8)
+project(manda_bringup)
+
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+find_package(ament_cmake REQUIRED)
+
+install(DIRECTORY systemd config rviz launch
+  DESTINATION share/${PROJECT_NAME}
+)
+
+install(PROGRAMS
+  scripts/manda-localization.sh
+  scripts/manda-navigation.sh
+  scripts/prune_old_data.sh
+  scripts/manda-mapping.sh
+  scripts/install_systemd.sh
+  scripts/manda-env.sh
+  scripts/check_map.sh
+  scripts/check_ros.sh
+  scripts/check_mapping.sh
+  scripts/start_navigation.sh
+  scripts/backup_map.sh
+  scripts/clean_fastrtps_shm.sh
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+# 去掉 .py 后缀，方便 ros2 run manda_bringup seed_initial_pose
+install(PROGRAMS scripts/seed_initial_pose.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME seed_initial_pose
+)
+
+install(PROGRAMS scripts/map_scan_match.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME map_scan_match
+)
+
+# 地图一致性校验（内容/分辨率/原点），供导航与 reset_origin 调用
+install(PROGRAMS scripts/check_map_match.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME check_map_match
+)
+
+# 定位就绪探针（rclpy 直连，比 ros2 topic echo 稳定）
+install(PROGRAMS scripts/wait_topics.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME wait_topics
+)
+
+# TF / 话题冲突检测（仿真与实车同域时排查刷屏与 RViz RobotModel 报错）
+install(PROGRAMS scripts/check_tf_conflict.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME check_tf_conflict
+)
+
+# 导航前就绪门控（rclpy 直连，不依赖 ros2 CLI / daemon）
+install(PROGRAMS scripts/wait_ready.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME wait_ready
+)
+
+# 上一份导航的 lifecycle 服务是否已从 DDS 图消失
+# （进程退出 ≠ 端点消失；残留端点会让新 lifecycle_manager 的 get_state
+#   2 秒超时 → Aborting bringup → 整栈停在 inactive，代价地图不发布）
+install(PROGRAMS scripts/wait_nav_services_gone.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME wait_nav_services_gone
+)
+
+# nav2 bringup 门控：等 7 个节点真实应答 get_state 后再触发 STARTUP，
+# 失败自动 SHUTDOWN → 重试，彻底消除 lifecycle_manager 的 2 秒超时窗口
+install(PROGRAMS scripts/nav_bringup_gate.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME nav_bringup_gate
+)
+
+# 模块化入口（去掉 .py 后缀，方便 ros2 run manda_bringup manda）
+# 每个子命令对应一个独立模块，可单独运行、单独重跑
+install(PROGRAMS scripts/manda.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME manda
+)
+
+# 模式切换 / 就绪校验公共库，供各个 launch 以 share/python 方式 import
+install(FILES scripts/manda_modes.py
+  DESTINATION share/${PROJECT_NAME}/python
+)
+
+ament_package()

@@ -1,0 +1,140 @@
+{
+  "format": "manda-airy-map-group/v2",
+  "name": "bagstatic",
+  "created": "2026-11-11T18:39:59",
+  "method": "逐帧 3D 体素占据更新后按碰撞高度带投影（不是\"融合 PCD + 单一 origin\"）",
+  "frame_id": "camera_init",
+  "bag": {
+    "path": "/nvme/sunrise/manda_cpy/runtime/airy_phase6/cap_static/lio_static_bag",
+    "cloud_topic": "/cloud_registered",
+    "odom_topic": "/Odometry",
+    "topics": [
+      "/Odometry",
+      "/cloud_registered",
+      "/path",
+      "/tf",
+      "/tf_static"
+    ],
+    "frames_used": 840
+  },
+  "nav2_map": {
+    "file": "bagstatic.pgm",
+    "yaml": "bagstatic.yaml",
+    "width": 187,
+    "height": 170,
+    "resolution": 0.05,
+    "origin": [
+      -3.25,
+      -4.05,
+      0.0
+    ]
+  },
+  "collision_band": {
+    "relative_to_robot_m": [
+      0.05,
+      0.5
+    ],
+    "in_camera_init_m": [
+      -0.320791,
+      0.129209
+    ],
+    "base_footprint_z_in_camera_init": -0.370791,
+    "basis": "相对车体的碰撞高度 + 起始位姿推导出的 base_footprint 高度；整车最高点仍需现场实测后收敛"
+  },
+  "voxel": {
+    "file": "bagstatic.voxels.npz",
+    "size_m": 0.1,
+    "occupied_voxels": 708
+  },
+  "projection": {
+    "occupied_cells": 998,
+    "free_cells": 15894,
+    "unknown_cells": 14898,
+    "occupied_ratio": 0.0314,
+    "free_ratio": 0.5,
+    "unknown_ratio": 0.4686,
+    "n_points_in_band": 624263,
+    "n_ray_points": 615534
+  },
+  "start_pose": {
+    "formula": "lidar_origin = pos + R_imu·T_L_I ; R_laser = R_imu·R_L_I ; base_link = lidar_origin + R_laser·(−laser_xyz) ; base_footprint = base_link − R_laser·base_link_in_footprint",
+    "inputs": {
+      "first_odom_pos": [
+        0.000424,
+        -0.001358,
+        0.000941
+      ],
+      "first_odom_R": [
+        1.0,
+        -0.000226,
+        -0.000504,
+        0.000226,
+        1.0,
+        -0.000118,
+        0.000504,
+        0.000118,
+        1.0
+      ],
+      "extrinsic_T_L_I": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "extrinsic_R_L_I": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "laser_xyz_in_base_link": [
+        0.262,
+        0.0,
+        0.3716
+      ],
+      "base_link_xyz_in_base_footprint": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "lidar_origin_in_camera_init": [
+      0.000424,
+      -0.001358,
+      0.000941
+    ],
+    "base_footprint_in_camera_init": {
+      "x": -0.261389,
+      "y": -0.001374,
+      "z": -0.370791,
+      "yaw_rad": 0.000226
+    },
+    "note": "这是「建图起始时刻」的车体位姿；manda init 应使用这里的值，不要固定填 0。它由实测位姿 + 配置外参 + URDF 安装尺寸推导，不是硬编码常量。"
+  },
+  "source": {
+    "fastlio_config": "/nvme/sunrise/manda_cpy/install/manda_3d_perception/share/manda_3d_perception/config/fastlio_airy.yaml",
+    "extrinsic_status": "未标注",
+    "point_filter_num": 0,
+    "urdf_offsets": {
+      "laser_link": [
+        0.262,
+        0.0,
+        0.3716
+      ],
+      "imu_link": [
+        0.18515,
+        0.0,
+        0.3716
+      ]
+    },
+    "lidar": "RoboSense Airy, /rslidar_points",
+    "imu": "/imu/data_raw (原独立 WIT IMU)"
+  },
+  "files": {
+    "pgm_sha256": "2aa1cb062cc831265f5418c2199d94904c73f2b49fd817919197c26272028319"
+  }
+}

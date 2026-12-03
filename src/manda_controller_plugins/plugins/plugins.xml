@@ -1,0 +1,12 @@
+<library path="manda_controller_plugins">
+  <class name="manda_controller_plugins/PoseProgressChecker"
+         type="manda_controller_plugins::PoseProgressChecker"
+         base_class_type="nav2_core::ProgressChecker">
+    <description>
+      位置**或**角度变化都算进度。用于解决"正常原地旋转被
+      SimpleProgressChecker 判卡住"：后者只看平移，原地转时位移为 0，
+      每 movement_time_allowance(5 s) 到期就 ABORT。
+      同时用"累计转角 vs 净转角"区分"真的在转"与"左右来回摆"。
+    </description>
+  </class>
+</library>

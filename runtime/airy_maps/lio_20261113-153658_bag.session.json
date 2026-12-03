@@ -1,0 +1,34 @@
+{
+  "format": "manda-lio-session/v1",
+  "created": "2026-11-13T15:37:08",
+  "fastlio_config": "/nvme/sunrise/manda_cpy/install/manda_3d_perception/share/manda_3d_perception/config/fastlio_airy.yaml",
+  "config_snapshot": "lio_20261113-153658_bag.fastlio_config.yaml",
+  "pcd_path": "/nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-153658.pcd",
+  "use_imu": "true",
+  "extrinsic_T_L_I": [
+    0.07685,
+    0.0,
+    0.0
+  ],
+  "extrinsic_R_L_I": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "extrinsic_status": "urdf_nominal_not_measured",
+  "point_filter_num": 6,
+  "recorded_topics": [
+    "/cloud_registered",
+    "/Odometry",
+    "/tf",
+    "/tf_static",
+    "/path"
+  ],
+  "pose_semantics": "Odometry 的 pose 是 IMU(body) 位姿；雷达光心 = pos + R*T_L_I。cloud_registered 的点已经是 camera_init 世界坐标。"
+}

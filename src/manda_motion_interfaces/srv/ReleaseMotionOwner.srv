@@ -1,0 +1,10 @@
+# 释放唯一运动执行权
+#
+# 释放前桥会先执行"主动停车 → 确认停稳 → 显式切回 0x01 → 等确认"，
+# 全部成功后才把执行权交还，并把内部缓存速度清零（不会复活旧速度）。
+
+uint32 token
+bool return_to_mode_01        # true: 交还前显式回 0x01（默认建议 true）
+---
+bool success
+string message

@@ -1,0 +1,564 @@
+nfs挂载:
+sudo mount -t nfs 192.168.0.100:/home/wheeltec/wheeltec_ros2 /mnt
+nfs解除挂载:
+sudo umount -t nfs 192.168.0.100:/home/wheeltec/wheeltec_ros2 /mnt
+
+
+【ROS 域：本工程统一用 42】
+每个新终端先执行下面这句，否则看不到 /map、/amcl_pose：
+  source /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/manda-env.sh
+统一配置源: src/manda_bringup/config/manda.env（ROS_DOMAIN_ID=42）
+  · 选 42 而不是 0，是为了与 Gazebo 仿真（默认用 ROS 默认域 0）隔开，
+    避免仿真的 /scan、/robot_description、TF 污染实车。
+  · 笔记本上的 RViz 要跨机器看话题，也必须: 
+  
+  
+                     ****域ID****
+export ROS_DOMAIN_ID=42
+  · 检查当前值: echo $ROS_DOMAIN_ID
+
+1、打开机器人底盘
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py
+
+2、打开底盘控制
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py
+
+3、打开相机
+ros2 launch turn_on_wheeltec_robot wheeltec_camera.launch.py
+
+4、打开雷达
+ros2 launch turn_on_wheeltec_robot wheeltec_lidar.launch.py
+
+打开雷达、相机和底盘：
+ros2 launch turn_on_wheeltec_robot wheeltec_sensors.launch.py
+
+5、打开键盘控制
+ros2 run wheeltec_robot_keyboard wheeltec_keyboard 
+
+6、简单跟随功能
+① 雷达跟随
+ros2 launch simple_follower_ros2 laser_follower.launch.py
+
+② 视觉巡线
+ros2 launch simple_follower_ros2 line_follower.launch.py
+
+③ 视觉跟踪
+ros2 launch simple_follower_ros2 visual_follower.launch.py
+
+③ KCF跟随
+ros2 launch wheeltec_robot_kcf wheeltec_robot_kcf.launch.py
+
+7、2D建图
+①使用gmapping建图
+ros2 launch slam_gmapping slam_gmapping.launch.py
+
+②使用slam_toolbox建图
+
+定位已改为开机常驻。建图不能与定位同时跑（slam_toolbox 与 AMCL 会同时
+发布 map->odom，且底盘/雷达驱动会起两份）。
+
+export ROS_DOMAIN_ID=42
+
+==================================================================
+                    模块化流程（每个步骤独立）
+==================================================================
+整个流程拆成 6 个独立模块。每个模块只做一件事、自己检查前置条件、
+可以单独运行、单独重跑、单独排查；失败只影响这一步，不会污染其他步骤。
+
+不想记路径的话，统一入口是：
+  ros2 run manda_bringup manda <模块>
+（已 source install/setup.bash 后可用；也可以直接用后面的 ros2 launch 原命令）
+
+随时看当前处于哪个模块、下一步该跑什么：
+  ros2 run manda_bringup manda status
+
+【一条命令启动整套（2026-10-28 新增，日常推荐）】
+  ros2 run manda_bringup manda run
+  # 等价原命令（一个终端就够了）
+  ros2 launch manda_bringup full_task.launch.py
+
+它把模块⑤ + 模块⑥ 合到一个入口，并且保证顺序与就绪门控：
+  ① 域对齐 → ② 导航栈四道门（模式切换 / 传感器 / 地图一致 / 定位就绪）
+  → ③ nav2 7 个节点就绪后 STARTUP → ④ 最后才启动航点任务
+任一关失败就中止整个 launch，航点层不会在导航没起来时空转。
+
+  常用变体：
+    manda run --file /abs/route.json    指定航点文件
+    manda run --nav-only                只起导航，不跑航点（= 模块⑤）
+    manda run start_waypoints:=false    同上（launch 原生写法）
+    manda run multimode_dry_run:=true   只看多模式候选，绝不发速度
+    manda run near_crab_enable:=false   临时关掉近距离蟹行分流
+    manda run map:=/abs/x.yaml params:=/abs/p.yaml
+
+  ★ 航点全跑完后航点节点自行退出，本 launch 保持运行（导航/定位继续可用）。
+  ★ 模块⑤⑥ 仍然可用，二者选其一即可，不会互相影响。
+  ★ 本入口只改启动编排，不改运动能力：「遇障停车」不等于「自动绕障」。
+
+
+---------------- 模块① 启动建图 ----------------
+作用：停掉后台定位与导航，用同一套硬件启动 slam_toolbox
+前置：无（自己会清理重复驱动）
+命令：
+  ros2 run manda_bringup manda map start
+  # 等价原命令
+ros2 launch wheeltec_slam_toolbox online_async_launch.py
+成功标志：日志出现
+  [mapping] 模式切换完成：只有一套驱动，AMCL/map_server/pose_memory 已停
+失败处理：提示仍有残留驱动 → 先 bash kill_all.sh
+耗时：15~40s（要等旧定位和驱动完全退出）
+可重跑：是（已在建图中会被识别为残留并拒绝，防止两套驱动）
+
+---------------- 模块② 保存地图 ----------------
+作用：只存图 + 自动备份，不改动任何运行中的节点
+前置：模块① 正在运行
+命令：
+  ros2 run manda_bringup manda map save
+  # 等价原命令
+ros2 launch wheeltec_nav2 save_map.launch.py
+保存位置：src/wheeltec_robot_nav2/map/WHEELTEC.yaml / .pgm
+备份位置：runtime/maps/WHEELTEC_<时间戳>.yaml / .pgm
+成功标志：终端出现
+  ✅ 地图已保存并备份
+  ✅ WHEELTEC.yaml ... 修改时间 ...
+模块化入口会核对文件确实被本次更新，只打印 "Map saved successfully"
+但文件没变时会明确报错，不会假报成功。
+前置不满足时（没在建图）会直接拒绝，不会替你启动建图。
+可重跑：是
+
+---------------- 模块③ 关闭建图，恢复后台定位 ----------------
+作用：只停建图 → 恢复 manda-localization 常驻服务
+前置：无（没在建图时也安全，会直接报告"本来就没在运行"）
+命令：
+  ros2 run manda_bringup manda map stop
+  # 或直接 Ctrl+C 关闭模块①，入口会自动恢复定位（3~5 秒）
+注意：不要在模块② 之前 Ctrl+C，否则可能只写了一半地图
+成功标志：
+  ✅ 建图已关闭，后台定位已恢复，位姿有效（沿用上次记忆）
+  （若刚换图，会提示位姿待初始化 → 去跑模块④，这属于正常保护）
+可重跑：是（幂等）
+
+---------------- 模块④ 初始化坐标（只做一次） ----------------
+作用：丢弃旧位姿记忆，给 AMCL 一个初始位姿，成功后落盘
+前置：模块③ 完成（后台定位在跑）
+命令：
+  ros2 run manda_bringup manda init
+  # 等价原命令
+ros2 launch manda_bringup reset_origin.launch.py
+
+  # 标记起点不是 (0,0,0) 时（yaw 单位弧度，0=地图 +x 方向）：
+  ros2 run manda_bringup manda init --x -1.03 --y -0.01 --yaw -2.339
+成功标志：
+  ✅ 初始化完成、定位就绪、新位姿已保存
+  位姿: x=... y=... yaw=...°
+  文件: .../runtime/pose_memory/last_pose.json
+
+它自己会完成，不需要你估算等待时间：
+  等建图完全退出 → 等定位服务就绪 → 校验新地图已加载
+  （map_server 还持有旧图时会自动重启一次定位再校验）
+  → 丢弃旧位姿记忆 → 发布初值 → 等 AMCL 用激光收敛 → 确认落盘
+失败会明确指出卡在哪一步：
+  地图不一致 / 传感器无数据 / AMCL 未激活 / 位姿偏差过大
+可重跑：是。显式初始化一定覆盖旧记忆（即使之前已 READY 也不会跳过）
+
+---------------- 模块⑤ 启动导航 ----------------
+作用：只起规划/控制/行为树，复用正在运行的后台定位
+前置：后台定位在跑（没跑会自动启动它，但**不会**初始化位姿）
+命令：
+  ros2 run manda_bringup manda nav start
+  # 等价原命令
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+成功标志：日志依次出现
+  [nav] 定位已就绪，启动导航（Ctrl+C 只停导航，定位继续运行）
+  [nav-clean] 上一份导航已彻底退出            ← 端点清理确认
+  [nav-gate] 全部节点已就绪（get_state 均可应答）✅
+  [nav-gate] 导航栈已激活：Managed nodes are active ✅
+失败处理：若提示定位链路未就绪 → 去跑模块④，不会按 (0,0,0) 兜底
+注意：Ctrl+C 只停导航，后台定位与位姿记忆继续运行
+可重跑：可以，但同一时刻只能有一份导航（会自动结束旧的一份）
+
+
+
+---------------- 模块⑥ 启动航点 ----------------
+
+★★★ 航点只存在【一个】文件里，不用记别的 ★★★
+    /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+  采点写它、航点导航读它，就这一个。启动采点节点时会直接把全路径和
+  “现有几个点”打出来，看一眼就知道对不对：
+    ★ 航点就是这一个文件（采点写它、导航读它）:
+        /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+        现有航点: 5 个
+        门定义: 1 个（采点会保留，不会被覆盖）
+        模式: 追加（按 c 清空后重采 / 改动见 -p append_mode）
+  waypoints/backups/ 只是历史归档，程序从不读它，可以随便删。
+  （2026-10-26 已把测试用的 door_test.json 也移进 backups/，
+    现在 waypoints/ 下只剩 current_position.json 一个 json 文件）
+
+# 2) 采点（模块外工具；另开终端，先 source manda-env.sh）
+ros2 launch waypoint_action_publisher waypoint_recorder.launch.py
+ros2 service call /save_position std_srvs/srv/Trigger   # 或终端按 r + 回车
+# 采新路线前先清空（2026-10-26 新增）：终端里按 c + 回车
+#   等价于启动时加 -p append_mode:=false
+
+⚠⚠ 采点是【追加】写入的，这一点务必记住 ⚠⚠
+  每按一次 r，就在 position 数组末尾接一个点，**从不覆盖、从不自动清空**。
+  于是很容易出现“我以为只有 5 个点，文件里却有 10 个”的情况
+  （2026-10-26 现场真实发生过：14:55~15:04 采了 5 个，
+   15:27~15:30 又采了 5 个，文件里变成 10 个）。
+  而航点程序会把文件里的点**全部跑一遍** ⇒ 等于整条路线跑两趟，
+  且任一航点失败就整体终止，看起来像“莫名其妙多跑了一段”。
+  现在的保护（2026-10-26）：
+    · 终端按 c + 回车 → 清空 position（保留 gates 等其它顶层字段）
+      启动时也可 -p append_mode:=false 达到同样效果
+    · 每次保存前自动把上一版整文件备份到 waypoints/backups/
+      <文件名>_<YYYYmmdd-HHMMSS>.json
+    · 保存后若总数 > 5 会打印 ⚠ 提醒，不会再悄悄变多
+    · 以前采点会**丢掉 gates 字段**（只搬 position），
+      导致重新采一个点后过门功能自动关闭且无人察觉 —— 已修
+    · 启动时就打印“★ 航点就是这一个文件 + 现有几个点”，不用再猜
+  手工核对当前有几个点：
+    python3 -c "import json;d=json.load(open(\
+    '/nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json'));\
+    print(len(d['position']))"
+
+作用：只读 JSON 航点并按顺序发导航目标
+前置：模块⑤ 已在另一个终端运行
+命令：
+  source /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/manda-env.sh
+  ros2 run manda_bringup manda wp start
+  # 等价原命令
+ros2 launch waypoint_action_publisher waypoint_navigator.launch.py
+
+  # 指定航点文件
+  ros2 run manda_bringup manda wp start --file /abs/path/current_position.json
+成功标志：逐个航点打印进度，全部完成自动退出
+注意：不会启动/重启任何定位或导航节点
+
+
+==================================================================
+                        两种常用组合
+==================================================================
+
+【首次建图 / 重新换图】依次跑 6 个模块，每个都能单独重试：
+  ① manda map start   启动建图
+  ② manda map save    回标记起点、对齐车头、停稳后保存
+  ③ manda map stop    确认保存成功后再关闭建图
+  ④ manda init        初始化坐标（默认 0,0,0）
+  ⑤ manda nav start   启动导航（保持这个终端）
+  ⑥ manda wp start    另开终端启动航点
+
+【日常使用（同一张图、车没动过）】
+  最省事：一个终端一条命令
+    manda run
+
+  或者照旧分两个终端（等价，便于分别观察日志）：
+    终端一：manda nav start
+    终端二：manda wp start
+
+日常不需要模块④、不需要 RViz 手动给初始位姿、不需要把车开回原点。
+同图且位姿记忆有效 → 自动恢复上次位姿；关机没动车就无需初始化。
+位姿记忆缺失/损坏/地图不匹配 → 拒绝启动并提示初始化，
+绝不会擅自按 (0,0,0) 兜底。
+
+【只有这三种情况才需要重新跑模块④】
+  1) 重新建图或换了地图
+  2) 位姿记忆丢失/损坏
+  3) 关机期间车辆被搬动
+处理：把车放回标记起点、对齐车头 → manda init
+（这次显式初始化会覆盖旧记忆，即使之前已经 READY 也不会跳过）
+
+辅助模块（不属于主流程，按需单独用）：
+  manda loc status              定位服务/驱动/位姿状态
+  manda loc start               只启动定位（不初始化位姿）
+  manda loc stop                只停定位
+  manda loc restart             重启定位（会重新加载地图）
+  manda status                  全局状态 + 下一步建议
+
+==================================================================
+
+
+
+③使用cartographer建图
+ros2 launch wheeltec_cartographer cartographer.launch.py
+
+保存地图
+ros2 launch wheeltec_nav2 save_map.launch.py
+
+每次启动导航前，先跑一次：
+cd /nvme/sunrise/manda_cpy && bash kill_all.sh
+
+注意：kill_all.sh 只在出现重复节点/异常残留时使用。日常启动导航不要跑它
+（它会重启后台定位，属于强制清理，不是日常步骤）。
+
+8、2D导航[包含多点导航]
+
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+
+定位与导航已拆分：基础定位开机自启并常驻，导航按需启动。
+（开机自启安装：sudo bash src/manda_bringup/scripts/install_systemd.sh）
+
+基础定位（底盘+雷达+IMU+EKF+map_server+AMCL+pose_memory，不含规划/控制）:
+  sudo systemctl status  manda-localization
+  sudo systemctl restart manda-localization
+  # 手工前台运行（调试用）:
+  ros2 launch wheeltec_nav2 base_localization.launch.py
+
+导航（只起规划/控制/行为树，复用已在运行的定位）:
+  ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+  # 等价的服务方式:
+  sudo systemctl start manda-navigation
+  sudo systemctl stop  manda-navigation   # 只停导航，定位继续运行
+
+现场临时单命令调试（同时拉起基础定位，避免重复启动驱动）:
+  ros2 run manda_bringup manda nav start
+  （定位未运行时会自动启动它，但不会替你初始化位姿；
+    旧写法 start_localization:=true 仅为兼容保留，已不起作用）
+
+【导航启停与定位的关系，务必理解】
+  - 定位是独立常驻服务，与导航无关。
+  - 关/开导航 N 次，定位始终在跑，不会受影响，也不会重启。
+  - 停导航不会级联停定位（manda-navigation 只有 Requires=，没有 PartOf=）。
+  - 但导航本身不能同时跑两份，重复启动前先确认已关闭:
+      pgrep -af 'controller_server|bt_navigator|planner_server'
+  - 服务方式启动导航会自动补齐定位（Requires=manda-localization）:
+      sudo systemctl start manda-navigation
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+10、RTAB-MAP视觉+雷达建图
+ros2 launch wheeltec_robot_rtab wheeltec_slam_rtab.launch.py
+保存地图
+ros2 launch wheeltec_nav2 save_map.launch.py
+
+11、RTAB-MAP视觉+雷达导航
+step1：
+ros2 launch wheeltec_robot_rtab rtabmap_localization.launch.py
+step2：
+ros2 launch wheeltec_robot_rtab wheeltec_nav2_rtab.launch.py
+
+12、RTAB-MAP纯视觉建图
+ros2 launch wheeltec_robot_rtab wheeltec_slam_rtab_pure3d.launch.py
+保存地图
+ros2 launch wheeltec_nav2 save_map.launch.py
+
+13、RTAB-MAP纯视觉导航
+step1：
+ros2 launch wheeltec_robot_rtab rtabmap_localization_pure3d.launch.py
+step2：
+ros2 launch wheeltec_robot_rtab wheeltec_nav2_rtab_pure3d.launch.py
+
+14、ORB Slam
+ros2 launch orb_slam2_ros orb_slam2_Astra_rgbd_launch.py
+
+15、RRT 自主探索建图[顺时针/逆时针发布四个点，最后一个点发布在已知地图中]
+step1：
+ros2 launch wheeltec_slam_toolbox online_async_launch.py
+step2：
+ros2 launch wheeltec_robot_rrt wheeltec_rrt_slam.launch.py
+
+16、路径跟踪:[详细操作要看功能手册]
+设计路径并保存：
+step1：运行导航功能
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+step2:保存路径
+ros2 launch wheeltec_path_follow save_path.launch.py
+step3:键盘控制设计路径
+ros2 run wheeltec_robot_keyboard wheeltec_keyboard 
+开启路径跟踪：
+step1：运行导航功能
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+step2:开启路径跟踪
+ros2 launch wheeltec_path_follow follow_path.launch.py
+
+17、多机编队[详细操作要看功能手册]
+step1：在主车端中运行多机编队导航程序
+ros2 launch wheeltec_multi navigation.launch.py
+step2：在从机端中分别运行编队程序
+ros2 launch wheeltec_multi wheeltec_slave.launch.py
+step3：在主车端打开键盘控制节点控制主车运动
+ros2 run wheeltec_robot_keyboard wheeltec_keyboard 
+
+18、ROS2 QT功能
+ros2 launch qt_ros_test qt_ros_test.launch.py 
+
+19、TTS文本转音频功能
+(转音频的文本内容在tts_make.launch.py文件中)
+ros2 launch tts tts_make.launch.py
+
+20、语音控制
+step1：开启麦克风阵列初始化节点
+ros2 launch wheeltec_mic_ros2 mic_init.launch.py
+step2：开启小车功能初始化节点
+ros2 launch wheeltec_mic_ros2 base.launch.py
+
+Deepseek语音控制
+step1：开启aiui功能
+ros2 launch wheeltec_mic_aiui aiui_chat.launch.py 
+step2：开启ollama功能初始化节点
+ros2 launch ollama_ros_chat ollama_ros_chat.launch.py
+
+
+21、骨架识别
+①姿态控制（姿态控制章节、多人定向控制章节、融合RGB记忆人物章节的命令）
+ros2 launch  bodyreader bodyinteraction.launch.py
+②人体骨架跟随（人体跟踪章节）
+ros2 launch bodyreader bodyfollow.launch.py
+③结合姿态控制与跟随——启动默认是姿态控制模式，双手胸前交叉是切换模式
+ros2 launch bodyreader final.launch.py
+
+22、WEB浏览器显示摄像头
+step1：打开相机
+ros2 launch turn_on_wheeltec_robot wheeltec_camera.launch.py
+step2：
+ros2 run web_video_server web_video_server
+step3:浏览器输入地址后即可查看实时视频监控
+http://192.168.0.100:8080/
+
+23、USB手柄控制
+ros2 launch wheeltec_joy wheeltec_joy.launch.py
+
+24、自动回充功能
+修改车型和电池容量
+打开 auto_recharge_ros2/robot_info.yaml 文件，选择与当前小车匹配的车型和电池容量
+
+使用自动回充功能
+①先建图并保存
+ros2 launch slam_gmapping slam_gmapping.launch.py
+ros2 launch wheeltec_nav2 save_map.launch.py
+②开启导航功能：
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+③开启自动回充功能：
+ros2 run auto_recharge_ros2 auto_recharge
+在rviz上，使用话题“charger_position_update”标定充电桩的位置。根据终端提示进行使用
+
+25、AR标签识别与跟随
+①AR标签识别
+ros2 launch aruco_ros aruco_recognize.launch.py
+②AR标签跟随
+ros2 launch simple_follower_ros2 aruco_follower.launch.py
+
+26.毫米波雷达跟随
+ros2 launch simple_follower_ros2 radar_follower.launch.py
+
+27.毫米波雷达停障
+//识别最近障碍物目标
+ros2 launch simple_follower_ros2 radar_tracker.launch.py 
+//键盘控制+停障功能
+ros2 run simple_follower_ros2  radarkeyboard
+
+28.融合毫米波雷达2D导航
+ros2 launch wheeltec_nav2 wheeltec_nav2_with_radar.launch.py 
+
+其它常用命令
+
+1、编译
+编译全部功能包
+colcon build
+注意：用户修改launch文件内容后需要编译才能生效
+
+创建符号链接编译全部功能包（推荐）
+colcon build --symlink-install
+注意：修改launch文件内容后无需编译即可生效
+
+单独编译功能包
+如只编译 turn_on_wheeltec_robot
+colcon build --packages-select turn_on_wheeltec_robot 【--symlink-install】
+
+规定同时编译的线程数为2
+colcon build --parallel-workers 2 【--symlink-install】
+
+2、递归修改当前(终端)文件夹下文件修改时间：
+find ./* -exec touch {} \;
+
+3、在工作空间下运行，安装ROS功能包全部依赖（镜像中已配置rosdep）：
+rosdep install --from-paths src --ignore-src -r -y
+
+4、修改系统时间：
+sudo date -s "2022-06-15 09:00:00"
+
+5、使用豆瓣源进行pip安装(网速会快很多)：
+pip install -i https://pypi.doubanio.com/simple/ python包名
+
+6、ssh登录：
+ssh -Y wheeltec@192.168.0.100
+
+7、给文件夹下的所有文件可执行权限：
+sudo chmod -R 777 文件夹
+
+8、打开地图路径：
+cd /nvme/sunrise/manda_cpy/src/wheeltec_robot_nav2/map
+手动保存地图：
+ros2 run nav2_map_server map_saver_cli -f /nvme/sunrise/manda_cpy/src/wheeltec_robot_nav2/map/WHEELTEC
+
+保存完成后应生成：
+  WHEELTEC.yaml
+  WHEELTEC.pgm
+下次直接启动导航即可默认加载这张地图：
+ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+
+使用rqt工具查看图像话题：
+rqt_image_view
+
+查看节点与话题关系
+rqt_graph
+
+在终端显示的路径下生成TF树pdf
+ros2 run tf2_tools view_frames
+
+vnc调整分辨率
+xrandr --fb 1024x768
+
+
+前进一米的cmd_vel命令 
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" & PID=$!; sleep 5; kill $PID; ros2 topic pub -1 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}"
+
+
+
+
+
+
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+# ROS_DOMAIN_ID 必须与工程一致（默认 42）
+source /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/manda-env.sh
+
+# 查看当前处于哪个模块、下一步该跑什么
+ros2 run manda_bringup manda status
+
+# 1) 起导航栈（模块⑤；定位已在后台运行就复用，没有就自动启动）
+ros2 run manda_bringup manda nav start
+
+# 2) 采点（模块外工具；另开终端，先 source manda-env.sh）
+ros2 launch waypoint_action_publisher waypoint_recorder.launch.py
+ros2 service call /save_position std_srvs/srv/Trigger   # 或终端按 r + 回车
+
+# 3) 跑航点（模块⑥；另开终端，先 source manda-env.sh）
+ros2 run manda_bringup manda wp start
+
+# 说明：./bringup.sh nav 是旧的 manda_description 入口，
+#       不再用于本工程的定位/导航/航点流程。
+
+
+
+
+开AP
+# 先断开当前wifi
+nmcli device disconnect wlo1
+
+# 开启热点
+nmcli device wifi hotspot ifname wlo1 ssid HP_AP password 12345678

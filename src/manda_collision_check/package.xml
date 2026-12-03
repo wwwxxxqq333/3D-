@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>manda_collision_check</name>
+  <version>1.0.0</version>
+  <description>
+    Header-only 车体扫掠碰撞检查（多边形边+内部采样、平移/旋转扫掠、
+    OccupancyGrid 与 Nav2 代价图编码区分、origin 旋转、未知/越界策略）。
+  </description>
+  <maintainer email="manda@example.com">manda</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>nav_msgs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,2073 @@
+diff --git a/src/manda_motion_interfaces/CMakeLists.txt b/src/manda_motion_interfaces/CMakeLists.txt
+index 4c2a1a3f..47148117 100644
+--- a/src/manda_motion_interfaces/CMakeLists.txt
++++ b/src/manda_motion_interfaces/CMakeLists.txt
+@@ -10,6 +10,7 @@ find_package(nav_msgs REQUIRED)
+ 
+ rosidl_generate_interfaces(${PROJECT_NAME}
+   "msg/MotionState.msg"
++  "msg/TrajPermit.msg"
+   "srv/RequestMotionMode.srv"
+   "srv/AcquireMotionOwner.srv"
+   "srv/ReleaseMotionOwner.srv"
+diff --git a/src/manda_pct_scan_backend/CMakeLists.txt b/src/manda_pct_scan_backend/CMakeLists.txt
+index 9f877f61..ac3ff2fa 100644
+--- a/src/manda_pct_scan_backend/CMakeLists.txt
++++ b/src/manda_pct_scan_backend/CMakeLists.txt
+@@ -21,6 +21,9 @@ install(PROGRAMS
+   scripts/wheel_tracker
+   scripts/sim_chassis
+   scripts/sim_closed_loop
++  scripts/sim_scene
++  scripts/scene_tomogram
++  scripts/pose_adapter
+   DESTINATION lib/${PROJECT_NAME}
+ )
+ 
+diff --git a/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py b/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
+index 484e7ef2..c5f4e70a 100644
+--- a/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
++++ b/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
+@@ -2,33 +2,38 @@
+ # -*- coding: utf-8 -*-
+ """PCT/SCAN 可选后端启动（由 wheeltec_nav2.launch.py navigation_backend:=pct_scan 引入）。
+ 
+-启动内容
+-========
++生产模式（sim_scene 为空）
++==========================
+ 1. ``lio_bridge``：FAST-LIO ``/Odometry`` + ``/cloud_registered`` →
+-   ``body_pose`` / ``sensor_pose`` / ``initial_path`` / ``cloud_filtered``，
+-   并在 base_link 系内做自车滤除。
+-2. ``pct_scan_backend``：就绪检查 + 规划预览服务 + （可选）动作服务。
+-   ``execution_enabled=false`` 时**拒绝所有 NavigateToPose 目标**。
+-3. PCT / SCAN 规划器：**不在本文件启动**，因为它们属于隔离工作区
+-   （``runtime/pct_scan_dev``）。本文件只做存在性与参数一致性检查，
+-   缺失时明确拒绝启动而不是静默降级。
++   ``body_pose`` / ``sensor_pose`` / ``initial_path``，并在 base_link 系做自车滤除。
++2. ``pct_scan_backend``：就绪检查 + 规划预览 + （可选）动作服务。
++
++仿真模式（sim_scene 非空，**仅允许隔离测试域**）
++================================================
++额外启动 ``sim_scene`` / ``scan_planner_node`` / ``pct_planner`` /
++``sim_chassis`` / ``wheel_tracker``，使原入口一次起完整链路，
++不需要另开终端跑 runtime 临时脚本。
+ 
+ 不做的事
+ ========
+-- 不启动 ``closed_loop_controller``（``controller_mode:=open_loop`` 强制）。
+-- 不发布任何速度指令。
+-- 不占用 nav2 的 ``/navigate_to_pose``（action 名不同）。
++- 不启动 ``closed_loop_controller``（SCAN 原四足控制器）。
++- 不启动 nav2 控制器栈（避免两套 /navigate_to_pose）。
++- 不发布速度到真实底盘：``sim_chassis`` 只订阅隔离话题、只发 ``/sim/odom``。
++- 不操作 systemd 定位服务。
+ """
+ import os
+-import sys
+ 
+ from ament_index_python.packages import get_package_share_directory
+ from launch import LaunchDescription
+-from launch.actions import (DeclareLaunchArgument, LogInfo, OpaqueFunction)
++from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
+ from launch.substitutions import LaunchConfiguration
+ from launch_ros.actions import Node
+ 
+ 
++def _bool(text: str) -> bool:
++    return str(text).strip().lower() in ('1', 'true', 'yes')
++
++
+ def _pkg_prefix(pkg: str):
+     try:
+         return get_package_share_directory(pkg)
+@@ -38,60 +43,134 @@ def _pkg_prefix(pkg: str):
+ 
+ def _prepare(context, *args, **kwargs):
+     del args, kwargs
+-    execution_enabled = LaunchConfiguration('execution_enabled').perform(context)
+-    execution_enabled = str(execution_enabled).strip().lower() in ('1', 'true', 'yes')
++    execution_enabled = _bool(LaunchConfiguration('execution_enabled').perform(context))
++    executor_mode = str(LaunchConfiguration('executor_mode').perform(context)).strip()
+     manifest = LaunchConfiguration('map_group_manifest').perform(context)
+     frame = LaunchConfiguration('frame_id').perform(context)
+     lio_config = LaunchConfiguration('lio_config').perform(context)
++    sim_scene = str(LaunchConfiguration('sim_scene').perform(context)).strip()
++    sim_tomogram = str(LaunchConfiguration('sim_tomogram').perform(context)).strip()
++    insert_sec = str(LaunchConfiguration('obstacle_insert_sec').perform(context))
++    remove_sec = str(LaunchConfiguration('obstacle_remove_sec').perform(context))
++    cloud_stop = str(LaunchConfiguration('cloud_stop_sec').perform(context))
+ 
+-    problems = []
+-    for pkg in ('scan_planner', 'pct_planner', 'scan_planner_msgs'):
+-        if _pkg_prefix(pkg) is None:
+-            problems.append(
+-                '找不到包 %s：PCT/SCAN 规划器位于隔离工作区，先执行\n'
+-                '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
+-                % pkg)
++    if executor_mode not in ('none', 'sim'):
++        raise RuntimeError('executor_mode 必须是 none 或 sim，当前=%r' % executor_mode)
++
++    problems = [pkg for pkg in
++                ('manda_pct_scan_backend', 'scan_planner_msgs', 'scan_planner',
++                 'pct_planner', 'manda_pct_scan_adapter')
++                if _pkg_prefix(pkg) is None]
+     if problems:
+         raise RuntimeError(
+-            'PCT/SCAN 后端无法启动：\n  - ' + '\n  - '.join(problems))
++            'PCT/SCAN 后端无法启动，缺少包：%s\n'
++            '  请先 source 隔离工作区：\n'
++            '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
++            % ', '.join(problems))
+ 
+     if not lio_config or not os.path.isfile(lio_config):
+         raise RuntimeError(
+             'PCT/SCAN 后端需要 FAST-LIO 配置来读取 T_I_L（雷达→IMU 外参）：\n'
+             '  传入 lio_config:=<path>，当前=%r\n'
+             '  不接受"默认单位阵"作为外参来源。' % (lio_config,))
+-
+     if manifest and not os.path.isfile(manifest):
+         raise RuntimeError('map_group_manifest 不存在：%s' % manifest)
++    if sim_scene and not sim_tomogram:
++        raise RuntimeError(
++            'sim_scene=%r 需要 pct_scan_tomogram:=<pickle>；\n'
++            '  生成：ros2 run manda_pct_scan_backend scene_tomogram '
++            '--scene %s --out /tmp/pct_scan/%s.pickle' % (sim_scene, sim_scene, sim_scene))
++    if sim_scene and not os.path.isfile(sim_tomogram):
++        raise RuntimeError('pct_scan_tomogram 不存在：%s' % sim_tomogram)
+ 
+     cfg = os.path.join(get_package_share_directory('manda_pct_scan_backend'),
+                        'config', 'pct_scan_backend.yaml')
+ 
+     actions = [
+-        LogInfo(msg='[pct_scan] execution_enabled=%s（false = 只规划校验，拒绝导航目标）'
+-                    % execution_enabled),
+-        Node(
+-            name='lio_bridge',
+-            package='manda_pct_scan_backend',
+-            executable='lio_bridge',
+-            output='screen',
+-            parameters=[
+-                cfg,
+-                {'fastlio_config_path': lio_config},
+-            ],
+-        ),
+-        Node(
+-            name='pct_scan_backend',
+-            package='manda_pct_scan_backend',
+-            executable='pct_scan_backend',
+-            output='screen',
+-            parameters=[
+-                cfg,
+-                {'execution_enabled': execution_enabled,
+-                 'map_frame': frame,
+-                 'map_group_manifest': manifest},
+-            ],
+-        ),
++        LogInfo(msg='[pct_scan] execution_enabled=%s executor_mode=%s sim_scene=%r'
++                    % (execution_enabled, executor_mode, sim_scene)),
++        Node(name='lio_bridge', package='manda_pct_scan_backend',
++             executable='lio_bridge', output='screen',
++             parameters=[cfg, {'fastlio_config_path': lio_config}]),
++        Node(name='pct_scan_backend', package='manda_pct_scan_backend',
++             executable='pct_scan_backend', output='screen',
++             parameters=[cfg, {'execution_enabled': execution_enabled,
++                               'executor_mode': executor_mode,
++                               'map_frame': frame,
++                               'map_group_manifest': manifest,
++                               # 只有仿真分支注入起点；生产保持空（起点来自定位）
++                               'start_pose_topic': ('/pct_scan/start_pose'
++                                                    if sim_scene else '')}]),
++    ]
++
++    if not sim_scene:
++        return actions
++
++    # ---------------- 仿真链（仅隔离测试域） ----------------
++    scan_cfg = os.path.join(get_package_share_directory('scan_planner'),
++                            'config', 'planner.yaml')
++    cmd_topic = '/cmd_vel_pct_scan_candidate'
++    actions += [
++        LogInfo(msg='[pct_scan][SIM] 场景=%s tomogram=%s 插入=%s 移除=%s 点云停止=%s'
++                    % (sim_scene, sim_tomogram, insert_sec, remove_sec, cloud_stop)),
++        Node(name='sim_scene', package='manda_pct_scan_backend',
++             executable='sim_scene', output='screen',
++             parameters=[{'scene': sim_scene, 'frame_id': frame,
++                          'obstacle_insert_sec': float(insert_sec),
++                          'obstacle_remove_sec': float(remove_sec),
++                          'cloud_stop_sec': float(cloud_stop)}]),
++        Node(name='scan_planner_node', package='scan_planner',
++             executable='scan_planner_node', output='screen',
++             parameters=[scan_cfg,
++                         {'use_sim_time': False,
++                          'fsm.navi_mode': 3,
++                          'grid_map.frame_id': frame,
++                          'grid_map.cloud_is_world': True,
++                          'grid_map.need_extrinsic': False,
++                          'grid_map.sensor_type': 'lidar',
++                          'grid_map.map_sliding_en': True,
++                          'grid_map.ground_height': -0.20,
++                          'manager.max_vel': 0.20,
++                          'manager.max_acc': 0.20,
++                          'optimization.max_vel': 0.20,
++                          'optimization.max_acc': 0.20}],
++             remappings=[('body_pose', 'body_pose'),
++                         ('sensor_pose', 'sensor_pose'),
++                         ('cloud', '/cloud_registered'),
++                         ('initial_path', 'initial_path')]),
++        Node(name='pct_planner', package='pct_planner',
++             executable='planner_node', output='screen',
++             parameters=[{'rsg_root': '/nvme/sunrise/manda_cpy',
++                          'start_topic': '/pct_scan/start_pose',
++                          'scene_name': 'Plaza',
++                          'tomogram_path': sim_tomogram,
++                          'frame_id': frame,
++                          'coord_mode': 'identity',
++                          'optimize_path': False,
++                          'publish_tomogram': False,
++                          'enable_interactive_markers': False,
++                          'snap_search_radius_cells': 1,
++                          # 仿真专用：test_model tomogram 的 navigation_ready=false，
++                          # 这里显式开诊断许可；真实执行仍被后端 geometry 门控拒绝。
++                          'allow_unapproved_tomogram': True}]),
++        Node(name='sim_chassis', package='manda_pct_scan_backend',
++             executable='sim_chassis', output='screen',
++             parameters=[{'cmd_vel_topic': cmd_topic,
++                          'odom_topic': '/sim/odom',
++                          'init_xyz': [0.0, 0.0, -0.042],
++                          'v_max': 0.20, 'a_max': 0.20,
++                          'wz_max': 0.40, 'r_min': 0.50,
++                          'allow_reverse': False}]),
++        Node(name='wheel_tracker', package='manda_pct_scan_backend',
++             executable='wheel_tracker', output='screen',
++             parameters=[{'cmd_vel_topic': cmd_topic,
++                          'odom_topic': '/sim/odom',
++                          'traj_valid_topic': '/pct_scan/traj_valid',
++                          'permit_topic': '/pct_scan/traj_permit',
++                          'enable_output': True,
++                          'v_max': 0.20, 'a_max': 0.20,
++                          'wz_max': 0.40, 'r_min': 0.50,
++                          'allow_reverse': False}]),
+     ]
+     return actions
+ 
+@@ -100,8 +179,10 @@ def generate_launch_description():
+     return LaunchDescription([
+         DeclareLaunchArgument(
+             'execution_enabled', default_value='false',
+-            description='是否允许真实执行。默认 false：只规划校验，'
+-                        'NavigateToPose 目标一律拒绝'),
++            description='是否允许执行。默认 false：只规划校验，NavigateToPose 一律拒绝'),
++        DeclareLaunchArgument(
++            'executor_mode', default_value='none',
++            description='none（不执行、不报成功）/ sim（仿真底盘，到达后才成功并标 SIMULATED）'),
+         DeclareLaunchArgument(
+             'map_group_manifest', default_value='',
+             description='地图组 manifest（三维地图/PCT 产物/基准/外参/指纹）'),
+@@ -113,5 +194,14 @@ def generate_launch_description():
+             default_value='/nvme/sunrise/manda_cpy/src/manda_3d_perception/config/'
+                           'fastlio_airy.yaml',
+             description='FAST-LIO 配置（读取 mapping.extrinsic_T/R 作为 T_I_L）'),
++        DeclareLaunchArgument(
++            'sim_scene', default_value='',
++            description='非空则启动仿真链（仅隔离测试域）'),
++        DeclareLaunchArgument(
++            'sim_tomogram', default_value='',
++            description='仿真用的 tomogram pickle'),
++        DeclareLaunchArgument('obstacle_insert_sec', default_value='-1'),
++        DeclareLaunchArgument('obstacle_remove_sec', default_value='-1'),
++        DeclareLaunchArgument('cloud_stop_sec', default_value='-1'),
+         OpaqueFunction(function=_prepare),
+     ])
+diff --git a/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py b/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
+index 7959d5e9..44c21d9a 100644
+--- a/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
++++ b/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
+@@ -25,8 +25,11 @@
+ """
+ from __future__ import annotations
+ 
++import hashlib
++import json
+ import math
+ import os
++import uuid
+ import sys
+ import time
+ from typing import Dict, List, Optional
+@@ -44,6 +47,13 @@ from geometry_msgs.msg import PoseStamped
+ from nav_msgs.msg import Path
+ from std_msgs.msg import Bool, String
+ 
++try:
++    from manda_motion_interfaces.msg import TrajPermit
++    HAVE_PERMIT = True
++except Exception:  # noqa: BLE001
++    TrajPermit = None  # type: ignore
++    HAVE_PERMIT = False
++
+ from manda_pct_scan_backend import traj_validate as tv
+ from manda_pct_scan_backend.readiness import (NOT_READY, READY_FOR_PLANNING,
+                                               MapGroup,
+@@ -94,6 +104,14 @@ def _latched(depth: int = 1) -> QoSProfile:
+                       durability=DurabilityPolicy.TRANSIENT_LOCAL)
+ 
+ 
++class _Outcome:
++    """动作执行结果码载体（nav2 result 为空，故单独承载并发布）。"""
++
++    def __init__(self):
++        self.code = None
++        self.msg = ''
++
++
+ class PctScanBackend(Node):
+     # 这些是**实车限制**，不是可调参数；容差与裕量在 Limits 里单独表达
+     def __init__(self) -> None:
+@@ -101,6 +119,26 @@ class PctScanBackend(Node):
+ 
+         self.declare_parameter('action_name', 'pct_scan/navigate_to_pose')
+         self.declare_parameter('preview_service', 'pct_scan/plan_preview')
++        self.declare_parameter('outcome_topic', 'pct_scan/last_outcome')
++        # 轨迹有效性话题：必须与跟踪器订阅**同名**。
++        # 之前用 ~/traj_valid → /pct_scan_backend/traj_valid，跟踪器订阅
++        # /traj_valid，两者从未连通 ⇒ 跟踪器永远"轨迹未通过校验"、原地不动。
++        self.declare_parameter('traj_valid_topic', 'pct_scan/traj_valid')
++        # ---- 有限期执行许可（替代"traj_valid 布尔值即执行依据"）----
++        self.declare_parameter('permit_topic', 'pct_scan/traj_permit')
++        self.declare_parameter('permit_ttl_sec', 0.8)
++        self.declare_parameter('permit_hz', 10.0)
++        self.declare_parameter('permit_recheck_hz', 1.0)
++        self.declare_parameter('permit_recheck_points', 6)
++        self.declare_parameter('permit_recheck_ahead_m', 1.5)
++        # 退化轨迹：几何长度小于该值且尚未到达 ⇒ 视为"无可执行路径"
++        self.declare_parameter('min_exec_len_m', 0.05)
++        # 无解时的有界重规划
++        self.declare_parameter('no_path_replan_attempts', 2)
++        self.declare_parameter('no_path_replan_wait_s', 4.0)
++        # 到达验收的朝向容差（沿用工程既有 0.25 rad 口径）
++        self.declare_parameter('arrive_xy_tol', 0.10)
++        self.declare_parameter('arrive_yaw_tol', 0.25)
+         self.declare_parameter('goal_topic', '/goal_pose')
+         self.declare_parameter('pct_path_topic', '/pct_path')
+         self.declare_parameter('bspline_topic', 'planning/bspline')
+@@ -114,7 +152,7 @@ class PctScanBackend(Node):
+         self.declare_parameter('max_input_age_s', 0.5)
+         self.declare_parameter('publish_preview_paths', True)
+         self.declare_parameter('footprint_service', 'check_footprint')
+-        self.declare_parameter('footprint_timeout_s', 0.5)
++        self.declare_parameter('footprint_timeout_s', 0.15)
+         # ★ 执行器模式：
+         #   none（默认）= 无执行器，规划校验通过后 abort，绝不报导航成功
+         #   sim         = 交给 wheel_tracker + 仿真底盘，**到达后**才 succeed，
+@@ -122,6 +160,11 @@ class PctScanBackend(Node):
+         self.declare_parameter('executor_mode', 'none')
+         self.declare_parameter('tracker_state_topic', '/wheel_tracker_state')
+         self.declare_parameter('arrive_timeout_s', 120.0)
++        # 任务起点注入：默认空=不注入（生产起点来自定位/操作员的 /initialpose）。
++        # 仿真才接到 /sim/odom：**每个目标只注入一次**，避免 PCT 因起点不断
++        # 变化而反复整图重规划（那会让下游轨迹 id 抖动、跟踪永远起不了步）。
++        self.declare_parameter('start_pose_topic', '')
++        self.declare_parameter('start_pose_source_topic', '/sim/odom')
+ 
+         # 车辆限制
+         self.declare_parameter('limits.v_max', 0.20)
+@@ -147,6 +190,33 @@ class PctScanBackend(Node):
+                                % self.executor_mode)
+         self.arrive_timeout = float(gp('arrive_timeout_s').value)
+         self.tracker_state = ''
++        self.start_pose_topic = str(gp('start_pose_topic').value).strip()
++        self.sim_pose: Optional[np.ndarray] = None
++        self.curve_end: Optional[np.ndarray] = None
++        self.sim_yaw: Optional[float] = None
++        # ---- 许可状态 ----
++        self.permit_seq = 0
++        self.permit_goal: Optional[Dict[str, object]] = None
++        self.permit_geom_hash: Optional[str] = None
++        self.permit_traj_id = None
++        self.permit_rebind_count = 0
++        self.replan_rejects = 0
++        self.replan_ds = 0.05
++        self.permit_curve = None
++        self.permit_collision_ok = False
++        self.permit_collision_stamp: Optional[float] = None
++        self.permit_recheck_idx = 0
++        self.permit_recheck_mono: Optional[float] = None
++        self.planner_beat_stamp: Optional[float] = None
++        self.recheck_ahead_m = float(gp('permit_recheck_ahead_m').value)
++        self.recheck_points = int(gp('permit_recheck_points').value)
++        self.permit_active = False
++        self.permit_revoked_reason = 'no task'
++        self.permit_pub = None
++        self.arrive_yaw_tol = float(gp('arrive_yaw_tol').value)
++        self.min_exec_len = float(gp('min_exec_len_m').value)
++        self.no_path_attempts = int(gp('no_path_replan_attempts').value)
++        self.no_path_wait = float(gp('no_path_replan_wait_s').value)
+ 
+         self.limits = tv.Limits(
+             v_max=float(gp('limits.v_max').value),
+@@ -191,10 +261,30 @@ class PctScanBackend(Node):
+ 
+         # ---- 发布者 ----
+         self.goal_pub = self.create_publisher(PoseStamped, gp('goal_topic').value, 5)
+-        self.traj_valid_pub = self.create_publisher(Bool, '~/traj_valid', _latched())
++        self.traj_valid_pub = self.create_publisher(
++            Bool, self.get_parameter('traj_valid_topic').value, _latched())
+         self.state_pub = self.create_publisher(String, '~/backend_state', _latched())
+         self.ref_pub = self.create_publisher(Path, '~/reference_path', _latched())
+         self.traj_pub = self.create_publisher(Path, '~/trajectory', _latched())
++        # 结果码/原因（动作 result 是 Empty，故必须单独发布，供测试与运维对账）
++        self.outcome_pub = self.create_publisher(
++            String, self.get_parameter('outcome_topic').value, _latched())
++        # 执行许可：**VOLATILE**（不 latched）
++        #   latched 会让执行端重启后立刻收到"上一条许可"并据此起步，
++        #   那正是要求里禁止的"重启后收到旧持久化消息还能动"。
++        self.permit_pub = self.create_publisher(
++            TrajPermit, self.get_parameter('permit_topic').value, 10)
++        self.create_timer(1.0 / max(float(gp('permit_hz').value), 1.0),
++                          self._permit_tick, callback_group=self.cb)
++        # 起点注入（仅在 start_pose_topic 非空时创建；默认不创建）
++        self.start_pub = None
++        if self.start_pose_topic:
++            from geometry_msgs.msg import PoseWithCovarianceStamped
++            self.start_pub = self.create_publisher(
++                PoseWithCovarianceStamped, self.start_pose_topic, 5)
++            self.get_logger().warn(
++                '起点注入已启用：%s（每个目标注入一次，来源=%s）'
++                % (self.start_pose_topic, gp('start_pose_source_topic').value))
+         self._set_traj_valid(False, 'startup')
+ 
+         # ---- 订阅 ----
+@@ -235,6 +325,17 @@ class PctScanBackend(Node):
+                                    '无法申请/交还运动执行权（execution 永远 NOT_READY）')
+ 
+         # 跟踪器状态（executor_mode=sim 时用于“到达才成功”判定）
++        # ★ 规划器心跳：SCAN 每个 FSM 周期都发 planning/data_display。
++        #   用它判"规划器还在跑"，而不是用"最后一次收到 Bspline 的时间"
++        #   —— 一次规划覆盖全程时后者会一直变老，把正常情况误判成规划器挂了。
++        try:
++            from scan_planner_msgs.msg import DataDisp as _DD
++            self.create_subscription(_DD, '/planning/data_display',
++                                     self._on_planner_beat, 20,
++                                     callback_group=self.cb)
++            self.get_logger().info('规划器心跳已订阅：/planning/data_display')
++        except Exception as exc:  # noqa: BLE001
++            self.get_logger().warn('无 planning/data_display 心跳：%r' % (exc,))
+         self.create_subscription(String, gp('tracker_state_topic').value,
+                                  self._on_tracker_state, 20,
+                                  callback_group=self.cb)
+@@ -252,6 +353,7 @@ class PctScanBackend(Node):
+         #   不能只用 /grid_map/occupancy_inflate（被 vis_height 裁剪过）。
+         self.footprint_cli = None
+         self.footprint_ready = False
++        self.footprint_checked_mono = 0.0
+         if HAVE_FOOTPRINT_SRV:
+             self.footprint_cli = self.create_client(
+                 CheckFootprint, gp('footprint_service').value,
+@@ -313,6 +415,8 @@ class PctScanBackend(Node):
+         self.pct_path = None
+         self.pct_stamp = None
+         self._set_traj_valid(False, why)
++        # 轨迹一作废，执行许可必须同步撤销（否则执行端还能凭旧许可继续动）
++        self._revoke_permit(why)
+ 
+     def evaluate(self) -> Dict[str, object]:
+         now = self._now()
+@@ -387,6 +491,10 @@ class PctScanBackend(Node):
+         self.pct_stamp = self._now()
+         self._publish_path(self.ref_pub, self.pct_path, msg.header.frame_id)
+ 
++    def _on_planner_beat(self, msg) -> None:
++        st = msg.header.stamp
++        self.planner_beat_stamp = float(st.sec) + 1e-9 * float(st.nanosec)
++
+     def on_bspline(self, msg) -> None:
+         if not getattr(msg, 'pos_pts', None):
+             return
+@@ -395,25 +503,46 @@ class PctScanBackend(Node):
+         self.scan_seen = True
+ 
+     # ------------------------------------------------------------------ 公共
+-    def _wait_pct(self, timeout: float, cancel_check) -> Optional[np.ndarray]:
++    def _wait_pct(self, timeout: float, cancel_check,
++                  since: Optional[float] = None) -> Optional[np.ndarray]:
++        """等 PCT 路径；since 之后产出的才算本次任务的（防旧路径）。"""
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < timeout:
+             if cancel_check():
+                 return None
+-            if self.pct_path is not None:
++            if (self.pct_path is not None
++                    and (since is None or (self.pct_stamp or 0.0) > since)):
+                 return self.pct_path
+             time.sleep(0.05)
+         return None
+ 
+-    def _wait_bspline(self, timeout: float) -> bool:
++    def _wait_bspline(self, timeout: float,
++                      since: Optional[float] = None) -> bool:
++        """等 SCAN 轨迹；旧任务迟到的 Bspline 一律不算。"""
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < timeout:
+-            if self.bspline_msg is not None:
++            if (self.bspline_msg is not None
++                    and (since is None or (self.bspline_stamp or 0.0) > since)):
+                 return True
+             time.sleep(0.05)
+         return False
+ 
+-    def _validate(self, msg) -> Dict[str, object]:
++    def _validate_geometry(self, curve_pts) -> Dict[str, object]:
++        """执行门控用的**几何**判定（与 wheel_tracker 的执行方式一致）。"""
++        hook = self._collision_hook
++        t0 = time.monotonic()
++        rep = tv.geometry_report(
++            curve_pts, self.limits,
++            collision_fn=(lambda p, y: bool(hook(p, y))) if hook else None,
++            ds=0.05)
++        rep['elapsed'] = round(time.monotonic() - t0, 3)
++        self.get_logger().info(
++            '几何校验：%s 用时 %.3fs（%s 采样）'
++            % (rep['status'], rep['elapsed'],
++               (rep.get('checks', {}).get('collision') or {}).get('samples')))
++        return rep
++
++    def _validate(self, msg, ds: float = 0.01) -> Dict[str, object]:
+         """用公共模块判定；碰撞函数由本节点提供的三维查询注入。
+ 
+         未注入三维查询时，``collision_fn`` 传 None，公共模块会返回
+@@ -424,7 +553,7 @@ class PctScanBackend(Node):
+         report = tv.validate_bspline(
+             bs, self.limits, now=self._now(),
+             collision_fn=(lambda p, y: bool(hook(p, y))) if hook else None,
+-            ds=0.01)
++            ds=float(ds))
+         # 车体包络与整车结论分开呈现
+         report['capability'] = tv.BODY_ONLY
+         report['whole_vehicle_status'] = tv.WHOLE_VEHICLE_INCOMPLETE
+@@ -442,8 +571,13 @@ class PctScanBackend(Node):
+         """
+         if self.footprint_cli is None:
+             return True
+-        if not self.footprint_cli.wait_for_service(timeout_sec=0.2):
+-            self.footprint_ready = False
++        now_mono = time.monotonic()
++        if (not self.footprint_ready
++                or now_mono - self.footprint_checked_mono > 2.0):
++            self.footprint_checked_mono = now_mono
++            self.footprint_ready = self.footprint_cli.wait_for_service(
++                timeout_sec=0.2)
++        if not self.footprint_ready:
+             self.get_logger().warn(
+                 'check_footprint 服务不可用：按碰撞处理（不会假报 PASS）',
+                 throttle_duration_sec=5.0)
+@@ -466,6 +600,17 @@ class PctScanBackend(Node):
+         # occupancy: 1=碰撞, 0=自由, -1=超地图/足迹越界 → -1 保守判碰撞
+         return res.occupancy != 0
+ 
++    def _remaining(self, state: str, fallback: float) -> float:
++        """剩余距离：优先用仿真位姿到轨迹终点的实测距离。
++
++        跟踪器状态串在"已停车/无轨迹"时没有 distance_remaining，此时若
++        退回整条轨迹长度，feedback 就变成一条常数直线（看上去像没动），
++        与真实运动不一致。仿真模式有 /sim/odom，直接量测更诚实。
++        """
++        if self.sim_pose is not None and self.curve_end is not None:
++            return float(np.linalg.norm((self.curve_end - self.sim_pose)[:2]))
++        return self._parse_remaining(state, fallback)
++
+     def _parse_remaining(self, state: str, fallback: float) -> float:
+         for kv in (state or '').split(';'):
+             if kv.startswith('distance_remaining='):
+@@ -478,8 +623,30 @@ class PctScanBackend(Node):
+     def _on_tracker_state(self, msg) -> None:
+         self.tracker_state = str(msg.data)
+ 
+-    def _on_sim_odom(self, _msg) -> None:
++    def _on_sim_odom(self, msg) -> None:
+         self.sim_odom_seen = True
++        p = msg.pose.pose.position
++        q = msg.pose.pose.orientation
++        self.sim_pose = np.array([p.x, p.y, p.z], dtype=np.float64)
++        self.sim_yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y),
++                                  1.0 - 2.0 * (q.y * q.y + q.z * q.z))
++
++    def _inject_start(self) -> None:
++        """把当前位姿作为规划起点发一次（仅仿真/诊断路径启用）。"""
++        if self.start_pub is None or self.sim_pose is None:
++            return
++        from geometry_msgs.msg import PoseWithCovarianceStamped
++        m = PoseWithCovarianceStamped()
++        m.header.stamp = self.get_clock().now().to_msg()
++        m.header.frame_id = self.map_frame
++        m.pose.pose.position.x = float(self.sim_pose[0])
++        m.pose.pose.position.y = float(self.sim_pose[1])
++        m.pose.pose.position.z = float(self.sim_pose[2])
++        m.pose.pose.orientation.w = 1.0
++        m.pose.covariance[0] = 1e6
++        m.pose.covariance[7] = 1e6
++        m.pose.covariance[35] = 1e6
++        self.start_pub.publish(m)
+ 
+     # ------------------------------------------------------------------ 动作
+     def on_goal(self, goal_request):
+@@ -574,17 +741,243 @@ class PctScanBackend(Node):
+         self.get_logger().info('运动执行权已交还（%s）' % why)
+         return True
+ 
++    def _publish_outcome(self, out) -> None:
++        """发布最近一次动作结果码与原因（latched，供测试/运维对账）。"""
++        js = json.dumps({'code': out.code, 'msg': out.msg, 't': time.time()},
++                        ensure_ascii=False)
++        m = String()
++        m.data = js
++        self.outcome_pub.publish(m)
++        self.last_outcome = js
++
++    # -------------------------------------------------- 有限期执行许可（许可）
++    def _health_bits(self):
++        """传感器/定位/规划器健康的即时判定（用消息时间戳，不用"最后一次为真"）。"""
++        now = self._now()
++        cloud_ok = (self.cloud_stamp is not None
++                    and (now - self.cloud_stamp) <= self.max_age)
++        loc_ok = (self.lio_stamp is not None
++                  and (now - self.lio_stamp) <= self.max_age)
++        planner_ok = (self.planner_beat_stamp is not None
++                      and (now - self.planner_beat_stamp)
++                      <= max(2.0, 4 * self.max_age))
++        col_ok = (self.permit_collision_ok
++                  and self.permit_collision_stamp is not None
++                  and (now - self.permit_collision_stamp)
++                  <= max(1.5, 2.0 / max(float(self.get_parameter(
++                      'permit_recheck_hz').value), 1e-3)))
++        return cloud_ok, loc_ok, planner_ok, col_ok
++
++    def _rebind_geometry(self, curve_pts, traj_id) -> None:
++        """SCAN 重规划后换了几何：必须重新校验并**重新签发**许可。
++
++        只换几何字段，goal_uuid 保持不变（还是同一个任务），因此执行端会
++        原子切换到新几何；旧几何的许可立刻失效。
++        """
++        self.permit_geom_hash = tv.geometry_hash(curve_pts)
++        self.permit_curve = np.asarray(curve_pts, dtype=np.float64)
++        self.permit_traj_id = traj_id
++        self.permit_collision_ok = True
++        self.permit_collision_stamp = self._now()
++        self.permit_recheck_mono = None
++        self.permit_rebind_count += 1
++        self._publish_permit(force=True)
++        self.get_logger().warn(
++            '重规划换几何：traj=%s 几何=%s（第 %d 次重绑）'
++            % (traj_id, self.permit_geom_hash, self.permit_rebind_count))
++
++    def _bind_permit(self, goal_pose, curve_pts) -> None:
++        """把许可绑定到"这次任务 + 这条几何 + 这版地图"。"""
++        q = goal_pose.pose.orientation
++        self.permit_goal = {
++            'goal_uuid': uuid.uuid4().hex[:12],
++            'frame': goal_pose.header.frame_id or self.map_frame,
++            'xyz': [float(goal_pose.pose.position.x),
++                    float(goal_pose.pose.position.y),
++                    float(goal_pose.pose.position.z)],
++            'quat': [float(q.x), float(q.y), float(q.z), float(q.w)],
++        }
++        self.permit_geom_hash = tv.geometry_hash(curve_pts)
++        self.permit_curve = np.asarray(curve_pts, dtype=np.float64)
++        self.permit_traj_id = getattr(self.bspline_msg, 'traj_id', None)
++        self.permit_collision_ok = True
++        self.permit_collision_stamp = self._now()
++        self.permit_recheck_idx = 0
++        self.permit_recheck_mono = None
++        self.permit_active = True
++        self.permit_revoked_reason = ''
++        self.get_logger().warn(
++            '许可绑定：goal=%s traj=%s 几何=%s 地图=%s'
++            % (self.permit_goal['goal_uuid'], self.bspline_msg.traj_id
++               if self.bspline_msg is not None else '?',
++               self.permit_geom_hash, self._map_version()))
++
++    def _map_version(self) -> str:
++        mg = self.map_group_state or {}
++        for key in ('fingerprint', 'map_fingerprint', 'manifest_hash'):
++            if key in mg:
++                return str(mg[key])
++        return str(self.get_parameter('map_group_manifest').value)[-48:]
++
++    def _revoke_permit(self, why: str) -> None:
++        """撤销许可：立刻发一条"不允许执行"，并停止续期。"""
++        if self.permit_active or self.permit_revoked_reason != why:
++            self.get_logger().warn('撤销执行许可：%s' % why)
++        self.permit_active = False
++        self.permit_revoked_reason = why
++        self.permit_collision_ok = False
++        self._publish_permit(force=True)
++
++    def _rolling_collision_recheck(self) -> None:
++        """续期前必须重新做（抽样）碰撞校验，不能靠"上次查过"续命。
++
++        只查**车前方**已绑定几何的一小段（默认 1.5 m），原因：
++          · 身后的轨迹已经走过，再次查询会把车体自身回波当成障碍；
++          · 10 Hz 全曲线抽样 = 每秒数百次服务调用，会把服务拖垮并误判。
++        频率由 permit_recheck_hz 限频（默认 2 Hz）。
++        """
++        if self.permit_curve is None or self._collision_hook is None:
++            self.permit_collision_ok = False
++            return
++        now = time.monotonic()
++        hz = float(self.get_parameter('permit_recheck_hz').value)
++        if (self.permit_recheck_mono is not None
++                and now - self.permit_recheck_mono < 1.0 / max(hz, 1e-3)):
++            return
++        self.permit_recheck_mono = now
++
++        curve = self.permit_curve
++        n = len(curve)
++        if self.sim_pose is not None:
++            i0 = int(np.argmin(np.linalg.norm(curve[:, :2] - self.sim_pose[:2],
++                                              axis=1)))
++        else:
++            i0 = 0
++        seg = np.linalg.norm(np.diff(curve[:, :2], axis=0), axis=1)
++        arc = np.concatenate(([0.0], np.cumsum(seg)))
++        j = int(np.searchsorted(arc, arc[i0] + self.recheck_ahead_m))
++        j = min(max(j, i0 + 1), n - 1)
++        idxs = np.unique(np.linspace(i0, j, self.recheck_points).astype(int))
++        hit_at = None
++        for i in idxs:
++            p = curve[i]
++            nxt = curve[min(i + 1, n - 1)]
++            d = nxt - p
++            yaw = math.atan2(float(d[1]), float(d[0]))
++            if self._query_footprint(p, yaw):
++                hit_at = p
++                break
++        self.permit_collision_ok = hit_at is None
++        self.permit_collision_stamp = self._now()
++        if hit_at is not None:
++            self.get_logger().error(
++                '许可续期失败：抽样三维碰撞校验命中 (%.2f, %.2f, %.2f)'
++                % (hit_at[0], hit_at[1], hit_at[2]))
++
++    def _permit_tick(self) -> None:
++        if not HAVE_PERMIT:
++            return
++        if not self.permit_active:
++            self._publish_permit()
++            return
++        # ★ 不在定时器里做阻塞式服务调用：10 Hz 定时器 + 阻塞查询会把
++        #   odom/cloud 回调饿死（实测：sensors_ok/localization_ok 变 false，
++        #   车辆中途被许可门停住）。抽样重校验放在执行线程里做。
++        if self.permit_collision_ok is False:
++            self.get_logger().error('碰撞校验不再通过：立即撤销许可')
++            self._revoke_permit('recheck collision hit')
++            return
++        self._publish_permit()
++
++    def _publish_permit(self, force: bool = False) -> None:
++        if not HAVE_PERMIT or self.permit_pub is None:
++            return
++        if not self.permit_active and not force:
++            # 未激活时以低频重复"不允许执行"，让执行端也能收到明确状态
++            if self.permit_seq % 5 != 0:
++                self.permit_seq += 1
++                return
++        cloud_ok, loc_ok, planner_ok, col_ok = self._health_bits()
++        m = TrajPermit()
++        m.header.stamp = self.get_clock().now().to_msg()
++        m.header.frame_id = self.map_frame
++        g = self.permit_goal or {}
++        m.goal_uuid = str(g.get('goal_uuid', ''))
++        m.goal_frame = str(g.get('frame', ''))
++        xyz = g.get('xyz') or [0.0, 0.0, 0.0]
++        quat = g.get('quat') or [0.0, 0.0, 0.0, 1.0]
++        m.goal_xyz = [float(v) for v in xyz]
++        m.goal_quat = [float(v) for v in quat]
++        m.traj_id = str(getattr(self.bspline_msg, 'traj_id', ''))
++        m.geometry_hash = str(self.permit_geom_hash or '')
++        m.map_version = self._map_version()
++        self.permit_seq += 1
++        m.permit_seq = int(self.permit_seq)
++        now = self._now()
++        m.validated_at = self._float_to_time(self.permit_collision_stamp or now)
++        ttl = float(self.get_parameter('permit_ttl_sec').value)
++        m.deadline = self._float_to_time(now + ttl)
++        m.permit_ttl_sec = ttl
++        m.heartbeat_hz = float(self.get_parameter('permit_hz').value)
++        m.sensors_ok = bool(cloud_ok)
++        m.localization_ok = bool(loc_ok)
++        m.planner_healthy = bool(planner_ok)
++        m.collision_checked = bool(col_ok)
++        m.executor_allowed = bool(self.permit_active and self.executor_mode == 'sim'
++                                  and self.execution_enabled)
++        m.reverse_allowed = bool(self.limits.allow_reverse)
++        m.arrive_xy_tol = float(self.get_parameter('arrive_xy_tol').value)
++        m.arrive_yaw_tol = float(self.arrive_yaw_tol)
++        m.reason = '' if self.permit_active else str(self.permit_revoked_reason)
++        self.permit_pub.publish(m)
++
++    def _float_to_time(self, t: float):
++        from builtin_interfaces.msg import Time as _T
++        m = _T()
++        m.sec = int(t)
++        m.nanosec = int(max(0.0, (t - int(t))) * 1e9)
++        return m
++
++    def _at_goal_pose(self):
++        """(位置误差, 朝向误差) 或 None（没有可信位姿）。"""
++        if self.permit_goal is None:
++            return None
++        if self.sim_pose is None or self.sim_yaw is None:
++            return None
++        gx, gy, gz = self.permit_goal['xyz']
++        d = float(np.linalg.norm((np.array([gx, gy]) - self.sim_pose[:2])))
++        qx, qy, qz, qw = self.permit_goal['quat']
++        gyaw = math.atan2(2.0 * (qw * qz + qx * qy),
++                          1.0 - 2.0 * (qy * qy + qz * qz))
++        dyaw = abs(math.atan2(math.sin(gyaw - self.sim_yaw),
++                              math.cos(gyaw - self.sim_yaw)))
++        return d, dyaw
++
+     def on_execute(self, goal_handle):
+         """执行路径：只有 on_goal 已经 ACCEPT 才会进来（即具备执行条件）。"""
+         self.current_goal = goal_handle
+         result = NavigateToPose.Result()
++        # nav2_msgs/NavigateToPose 的 result 是 std_msgs/Empty（没有 error_code/
++        # error_msg 字段）。因此结果码走独立话题，动作状态只用 SUCCEEDED/
++        # ABORTED/CANCELED —— 不允许"因为成功=Empty"就把规划成功当导航成功。
++        out = _Outcome()
+         try:
+-            if not self._acquire_owner('pct_scan', 1):
++            # ★ 运动执行权：真实执行必须取得；仿真模式没有桥，因此跳过，
++            #   并在结果里**显式标注**"执行权仲裁未被验证"，不假装测过。
++            owner_ok = True
++            if self.executor_mode == 'sim':
++                self.get_logger().warn(
++                    'executor_mode=sim：跳过运动执行权仲裁（域内没有底盘桥）。'
++                    '本次结果不覆盖"执行权争用"这项，只覆盖规划/跟踪/到达。')
++            else:
++                owner_ok = self._acquire_owner('pct_scan', 1)
++            if not owner_ok:
+                 self._invalidate('cannot acquire motion owner')
+                 goal_handle.abort()
+-                result.error_code = 1
+-                result.error_msg = ('无法取得运动执行权，拒绝执行。'
++                out.code = 1
++                out.msg = ('无法取得运动执行权，拒绝执行。'
+                                     '（桥未运行或已被其他执行者占用）')
++                self._publish_outcome(out)
+                 return result
+ 
+             target = goal_handle.request.pose
+@@ -597,48 +990,61 @@ class PctScanBackend(Node):
+                 self._invalidate('frame mismatch')
+                 self._release_owner('frame mismatch')
+                 goal_handle.abort()
+-                result.error_code = 2
+-                result.error_msg = ('目标坐标系 %s 与地图坐标系 %s 不一致，拒绝执行。'
++                out.code = 2
++                out.msg = ('目标坐标系 %s 与地图坐标系 %s 不一致，拒绝执行。'
+                                     % (target.header.frame_id, self.map_frame))
++                self._publish_outcome(out)
+                 return result
+ 
+             self._invalidate('new execution started')
++            # 旧任务的路径/轨迹一律先清掉：新任务只能用新任务产出的东西
++            self.pct_path = None
++            self.pct_stamp = None
++            self.bspline_msg = None
++            self.bspline_stamp = None
++            self._inject_start()
++            since = self._now()
+             self.goal_pub.publish(target)
+ 
+             # 1) 等 PCT
+             pct = self._wait_pct(self.plan_timeout,
+-                                 lambda: goal_handle.is_cancel_requested)
++                                 lambda: goal_handle.is_cancel_requested,
++                                 since)
+             if goal_handle.is_cancel_requested:
+                 self._invalidate('canceled while waiting PCT')
+                 self._release_owner('canceled')
+                 goal_handle.canceled()
+-                result.error_code = 3
+-                result.error_msg = 'canceled'
++                out.code = 3
++                out.msg = 'canceled'
++                self._publish_outcome(out)
+                 return result
+             if pct is None:
+                 self._release_owner('PCT timeout')
+                 goal_handle.abort()
+-                result.error_code = 4
+-                result.error_msg = ('PCT 未在 %.1f s 内产出路径（终点不可达或 '
++                out.code = 4
++                out.msg = ('PCT 未在 %.1f s 内产出路径（终点不可达或 '
+                                     'tomogram 未加载）' % self.plan_timeout)
++                self._publish_outcome(out)
+                 return result
+ 
+             # 2) 等 SCAN
+-            got_bs = self._wait_bspline(self.plan_timeout)
++            got_bs = self._wait_bspline(self.plan_timeout, since)
+             if goal_handle.is_cancel_requested:
+                 self._invalidate('canceled while waiting SCAN')
+                 self._release_owner('canceled')
+                 goal_handle.canceled()
+-                result.error_code = 3
+-                result.error_msg = 'canceled'
++                out.code = 3
++                out.msg = 'canceled'
++                self._publish_outcome(out)
+                 return result
+             if not got_bs:
+                 self._invalidate('SCAN no trajectory')
+                 self._release_owner('SCAN timeout')
+                 goal_handle.abort()
+-                result.error_code = 5
+-                result.error_msg = ('SCAN 未在 %.1f s 内产出 planning/bspline；'
++                out.code = 5
++                out.msg = ('SCAN 未在 %.1f s 内产出 planning/bspline；'
+                                     '没有可执行轨迹，拒绝执行。' % self.plan_timeout)
++                self._publish_outcome(out)
+                 return result
+ 
+             # 3) 公共模块判定
+@@ -649,61 +1055,244 @@ class PctScanBackend(Node):
+                 # dense=400：与轨迹频率匹配（dense=4000 单帧 0.62 s，会拖垮实时性）
+                 curve = tv.sample_curve(bs, ds=0.02, dense=400)
+                 curve_pts = curve['pos']
++                self.curve_end = np.array(curve_pts[-1], dtype=np.float64)
+                 self._publish_path(self.traj_pub, curve_pts, self.map_frame)
+ 
++            # 3b) 退化轨迹：几何长度≈0 但还没到目标 ⇒ 不是"任务在推进"，
++            #     而是"没有可执行路径"。有界重规划后仍无解就明确失败，
++            #     不允许静默等到 arrive_timeout。
++            exec_len = tv.path_length(curve_pts) if curve_pts is not None else 0.0
++            if exec_len < self.min_exec_len:
++                at = self._at_goal_pose()
++                near = (at is not None and at[0] <=
++                        float(self.get_parameter('arrive_xy_tol').value))
++                yaw_ok = (at is not None and at[1] <= self.arrive_yaw_tol)
++                if near and yaw_ok:
++                    self._invalidate('already at goal')
++                    self._release_owner('arrived(degenerate)')
++                    goal_handle.succeed()
++                    out.code = 0
++                    out.msg = ('SIMULATED：退化轨迹但位置/朝向均在容差内'
++                               '（%.3f m / %.3f rad），按到达处理。'
++                               % (at[0], at[1]))
++                    self.get_logger().warn(out.msg)
++                    self._publish_outcome(out)
++                    return result
++                self.get_logger().warn(
++                    'SCAN 产出退化轨迹（长度 %.3f m < %.3f m），判定无解：'
++                    '位置误差=%s 朝向误差=%s；开始有界重规划 %d 次'
++                    % (exec_len, self.min_exec_len,
++                       '%.3f m' % at[0] if at else '未知',
++                       '%.3f rad' % at[1] if at else '未知',
++                       self.no_path_attempts))
++                solved = False
++                for attempt in range(self.no_path_attempts):
++                    if goal_handle.is_cancel_requested:
++                        break
++                    self.bspline_msg = None
++                    self.bspline_stamp = None
++                    self._invalidate('degenerate traj, replan %d' % (attempt + 1))
++                    self.goal_pub.publish(target)
++                    t_re = time.monotonic()
++                    while time.monotonic() - t_re < self.no_path_wait:
++                        if goal_handle.is_cancel_requested:
++                            break
++                        if (self.bspline_msg is not None
++                                and (self.bspline_stamp or 0.0) > since):
++                            break
++                        time.sleep(0.05)
++                    if self.bspline_msg is None:
++                        continue
++                    bs2 = tv.parse_bspline_msg(self.bspline_msg)
++                    if not bs2.ok:
++                        continue
++                    cur2 = tv.sample_curve(bs2, ds=0.02, dense=400)
++                    if tv.path_length(cur2['pos']) >= self.min_exec_len:
++                        bs = bs2
++                        curve_pts = cur2['pos']
++                        self.curve_end = np.array(curve_pts[-1], dtype=np.float64)
++                        self._publish_path(self.traj_pub, curve_pts, self.map_frame)
++                        report = self._validate(self.bspline_msg)
++                        exec_len = tv.path_length(curve_pts)
++                        solved = True
++                        self.get_logger().warn(
++                            '重规划成功：长度 %.3f m traj_id=%s'
++                            % (exec_len, getattr(self.bspline_msg, 'traj_id', '?')))
++                        break
++                if goal_handle.is_cancel_requested:
++                    self._invalidate('canceled while replanning')
++                    self._release_owner('canceled')
++                    goal_handle.canceled()
++                    out.code = 3
++                    out.msg = 'canceled while replanning'
++                    self._publish_outcome(out)
++                    return result
++                if not solved:
++                    self._invalidate('no executable path')
++                    self._release_owner('no executable path')
++                    goal_handle.abort()
++                    out.code = 10
++                    out.msg = ('无可执行路径：SCAN 产出的轨迹几何长度 %.3f m '
++                               '（< %.3f m）且未到达目标；已重规划 %d 次仍无解。'
++                               '已停车，不把等待当作推进。'
++                               % (exec_len, self.min_exec_len,
++                                  self.no_path_attempts))
++                    self.get_logger().error(out.msg)
++                    self._publish_outcome(out)
++                    return result
++
++            treport = report
++            if curve_pts is not None:
++                report = self._validate_geometry(curve_pts)
+             if report['status'] != tv.PASS:
+-                self._invalidate('validation %s' % report['status'])
+-                self._release_owner('validation failed')
++                self._invalidate('geometry validation %s' % report['status'])
++                self._release_owner('geometry validation failed')
+                 goal_handle.abort()
+-                result.error_code = 6
+-                result.error_msg = ('轨迹校验未通过（%s）：%s'
+-                                    % (report['status'],
+-                                       '; '.join(report.get('reasons') or [])))
+-                self.get_logger().error(result.error_msg)
++                out.code = 6
++                out.msg = ('几何可执行性未通过（%s）：%s'
++                           % (report['status'],
++                              '; '.join(report.get('reasons') or [])))
++                self.get_logger().error(out.msg)
++                self._publish_outcome(out)
+                 return result
++            # 时间参数化判定只作"规划质量"参考：wheel_tracker 按几何执行，
++            # 不按 Bspline 时间参数化执行（见 traj_validate.geometry_report）。
++            if treport['status'] != tv.PASS:
++                self.get_logger().warn(
++                    '规划器时间参数化不合格（%s）：%s；执行端按几何跟踪，'
++                    '不作为拒绝理由，仅记录'
++                    % (treport['status'],
++                       '; '.join(treport.get('reasons') or [])))
+ 
+             # 4) 通过校验：车体包络无碰撞，但**整车仍是 INCOMPLETE**
+             if self.executor_mode == 'none':
+                 self._invalidate('no executor available')
+                 self._release_owner('no executor')
+                 goal_handle.abort()
+-                result.error_code = 7
+-                result.error_msg = (
++                out.code = 7
++                out.msg = (
+                     '规划与车体包络校验通过（capability=%s，整车=%s），但 executor_mode=none：'
+                     '本工程当前没有把该轨迹交给底盘执行的许可路径，因此不执行、'
+                     '也不返回导航成功。'
+                     % (report['capability'], report['whole_vehicle_status']))
+-                self.get_logger().warn(result.error_msg)
++                self.get_logger().warn(out.msg)
++                self._publish_outcome(out)
+                 return result
+ 
+             # executor_mode=sim：真正跟踪并在到达后才 succeed
+             self.tracker_state = ''
+             self._set_traj_valid(True, 'validated')
++            # ★ 有限期执行许可：绑定 goal/几何/地图后开始续期。
++            #   traj_valid 只是兼容显示；执行端必须凭许可才能动。
++            self._bind_permit(target, curve_pts)
++            self._publish_permit(force=True)
+             total = float(report.get('length') or 0.0)
+             t_start = time.monotonic()
+             fb = NavigateToPose.Feedback()
+             last_fb = t_start
++            last_recheck = t_start
+             while time.monotonic() - t_start < self.arrive_timeout:
+                 if goal_handle.is_cancel_requested:
+                     self._invalidate('canceled during tracking')
+                     self._release_owner('canceled')
+                     goal_handle.canceled()
+-                    result.error_code = 3
+-                    result.error_msg = 'canceled during tracking'
++                    out.code = 3
++                    out.msg = 'canceled during tracking'
++                    self._publish_outcome(out)
+                     return result
+                 st = self.tracker_state
+                 if st.startswith('ARRIVED'):
++                    # 到达：位置 + 朝向都要验收（不能用位置单独通过）
++                    at = self._at_goal_pose()
++                    xy_tol = float(self.get_parameter('arrive_xy_tol').value)
++                    if at is None:
++                        self._invalidate('arrival unverifiable')
++                        self._release_owner('arrival unverifiable')
++                        goal_handle.abort()
++                        out.code = 11
++                        out.msg = ('跟踪器报告到达，但后端没有可信位姿可独立复核'
++                                   '（/sim/odom 缺失），不能据此报成功。')
++                        self._publish_outcome(out)
++                        return result
++                    if at[0] > xy_tol or at[1] > self.arrive_yaw_tol:
++                        self._invalidate('arrival rejected by backend')
++                        self._release_owner('arrival rejected')
++                        goal_handle.abort()
++                        out.code = 12
++                        out.msg = ('到达验收未通过：位置误差 %.3f m (tol %.3f)、'
++                                   '朝向误差 %.3f rad (tol %.3f)。'
++                                   % (at[0], xy_tol, at[1], self.arrive_yaw_tol))
++                        self.get_logger().error(out.msg)
++                        self._publish_outcome(out)
++                        return result
++                    self.arrive_checked = (at[0], at[1])
+                     break
++                if st.startswith('HOLD'):
++                    # 跟踪器判"无可推进的几何"，一律当无解处理，不当作推进中
++                    self._invalidate('tracker hold')
++                    self._release_owner('tracker hold')
++                    goal_handle.abort()
++                    out.code = 10
++                    out.msg = ('跟踪器无法推进（HOLD）：%s。已停车，'
++                               '不把等待当作任务推进。' % st)
++                    self._publish_outcome(out)
++                    return result
+                 if st.startswith('STOPPED') and '不可行' in st:
+                     self._invalidate('tracker infeasible')
+                     self._release_owner('tracker infeasible')
+                     goal_handle.abort()
+-                    result.error_code = 8
+-                    result.error_msg = '轮式跟踪不可行，已停车：%s' % st
++                    out.code = 8
++                    out.msg = '轮式跟踪不可行，已停车：%s' % st
++                    self._publish_outcome(out)
+                     return result
++                # ★ SCAN 在执行过程中会重规划并发布新的 Bspline。
++                #   许可绑死几何，所以必须对新几何重新做校验并重签许可，
++                #   否则执行端会因"许可几何≠本地几何"停车（实测就这么停的）。
++                tid = getattr(self.bspline_msg, 'traj_id', None)
++                if self.bspline_msg is not None and tid != self.permit_traj_id:
++                    new_curve = None
++                    nbs = tv.parse_bspline_msg(self.bspline_msg)
++                    if nbs.ok:
++                        nc = tv.sample_curve(nbs, ds=0.02, dense=400)['pos']
++                        if tv.path_length(nc) >= self.min_exec_len:
++                            new_curve = nc
++                    if new_curve is None:
++                        # 短/退化轨迹（SCAN 的停车/过渡轨迹）：保留现有许可，
++                        # 不因此换绑，也不当作到达。
++                        self.permit_traj_id = tid
++                    else:
++                        # 重规划用几何判定（0.05 m 采样）：与执行方式一致，
++                        # 也不至于发起数百次同步服务调用拖住执行线程。
++                        nrep = self._validate_geometry(new_curve)
++                        if nrep['status'] != tv.PASS:
++                            # ★ 重规划偶发越界（例如 R 0.510 < 0.525）不换绑：
++                            #   SCAN 的优化器只用 max_vel/max_acc，不保证我们的
++                            #   曲率裕量，逐拍重规划会周期性擦线。此时
++                            #   **继续执行上一条已通过校验的几何**，并由
++                            #   抽样碰撞重校验兜底；绝不因为"新轨迹不合格"
++                            #   就悄悄切到新轨迹去执行。
++                            self.replan_rejects += 1
++                            self.get_logger().warn(
++                                '重规划轨迹未通过校验（%s）：%s；保留上一条'
++                                '已校验几何继续执行（累计 %d 次）'
++                                % (nrep['status'],
++                                   '; '.join(nrep.get('reasons') or []),
++                                   self.replan_rejects))
++                        else:
++                            self.curve_end = np.array(new_curve[-1],
++                                                      dtype=np.float64)
++                            self._publish_path(self.traj_pub, new_curve,
++                                               self.map_frame)
++                            self._rebind_geometry(new_curve, tid)
++                            total = float(nrep.get('length') or total)
++
+                 now = time.monotonic()
++                if now - last_recheck >= 0.5:
++                    # 续期前的必要碰撞校验：在执行线程里做，避免阻塞定时器
++                    self._rolling_collision_recheck()
++                    last_recheck = now
+                 if now - last_fb >= 0.5:
+-                    fb.distance_remaining = max(0.0, self._parse_remaining(st, total))
++                    fb.distance_remaining = max(0.0, self._remaining(st, total))
+                     goal_handle.publish_feedback(fb)
+                     last_fb = now
+                 time.sleep(0.05)
+@@ -712,21 +1301,23 @@ class PctScanBackend(Node):
+                 self._invalidate('arrive timeout')
+                 self._release_owner('arrive timeout')
+                 goal_handle.abort()
+-                result.error_code = 9
+-                result.error_msg = ('%.0f s 内未到达（最后状态：%s）'
++                out.code = 9
++                out.msg = ('%.0f s 内未到达（最后状态：%s）'
+                                     % (self.arrive_timeout, self.tracker_state))
++                self._publish_outcome(out)
+                 return result
+ 
+             # 到达：先作废轨迹再交还执行权，然后才报成功
+             self._invalidate('arrived')
+             self._release_owner('arrived')
+             goal_handle.succeed()
+-            result.error_code = 0
+-            result.error_msg = (
++            out.code = 0
++            out.msg = (
+                 'SIMULATED：已到达（capability=%s，整车=%s）。'
+                 '本结果是仿真底盘闭环，不是实车结论。'
+                 % (report['capability'], report['whole_vehicle_status']))
+-            self.get_logger().warn(result.error_msg)
++            self.get_logger().warn(out.msg)
++            self._publish_outcome(out)
+             return result
+         finally:
+             self.current_goal = None
+diff --git a/src/manda_pct_scan_backend/manda_pct_scan_backend/traj_validate.py b/src/manda_pct_scan_backend/manda_pct_scan_backend/traj_validate.py
+index 5ab9c8c1..d67073d4 100644
+--- a/src/manda_pct_scan_backend/manda_pct_scan_backend/traj_validate.py
++++ b/src/manda_pct_scan_backend/manda_pct_scan_backend/traj_validate.py
+@@ -223,6 +223,30 @@ def sample_curve(bs: BsplineData, ds: float = 0.01, dense: int = 4000) -> Dict[s
+     }
+ 
+ 
++def geometry_hash(pts, decimals: int = 3) -> str:
++    """曲线几何指纹（发布端与执行端必须用同一函数、同一采样参数）。
++
++    用途：执行许可绑定"这一条几何"，而不是"某个 traj_id"。
++    旧轨迹重放、同 id 重发、几何被换掉，哈希都对不上 → 许可失效。
++    """
++    import hashlib
++    arr = np.asarray(pts, dtype=np.float64)
++    if arr.ndim == 1:
++        arr = arr.reshape(1, -1)
++    q = np.round(arr, int(decimals))
++    h = hashlib.sha1()
++    h.update(('%d:' % arr.shape[0]).encode('ascii'))
++    h.update(np.ascontiguousarray(q.astype(np.float64)).tobytes())
++    return h.hexdigest()[:16]
++
++
++def path_length(pts) -> float:
++    arr = np.asarray(pts, dtype=np.float64)
++    if len(arr) < 2:
++        return 0.0
++    return float(np.sum(np.linalg.norm(np.diff(arr[:, :2], axis=0), axis=1)))
++
++
+ def _eval_yaw(bs: BsplineData, t: np.ndarray) -> np.ndarray:
+     """yaw_pts 是**控制点上的航向**，按均匀时间网格取最近值并解缠。
+ 
+@@ -244,6 +268,102 @@ def _eval_yaw(bs: BsplineData, t: np.ndarray) -> np.ndarray:
+ # ---------------------------------------------------------------------------
+ 
+ 
++def resample_by_arc(pts, ds: float = 0.05):
++    """按弧长等距重采样（几何校验与碰撞扫掠的基础）。"""
++    arr = np.asarray(pts, dtype=np.float64)
++    if len(arr) < 2:
++        return arr
++    seg = np.linalg.norm(np.diff(arr[:, :2], axis=0), axis=1)
++    s = np.concatenate(([0.0], np.cumsum(seg)))
++    total = float(s[-1])
++    if total < 1e-9:
++        return arr[:1]
++    n = max(int(total / max(ds, 1e-3)), 1)
++    tgt = np.linspace(0.0, total, n + 1)
++    out = np.zeros((len(tgt), arr.shape[1]))
++    for i in range(arr.shape[1]):
++        out[:, i] = np.interp(tgt, s, arr[:, i])
++    return out
++
++
++def geometry_report(pts, limits: "Limits", collision_fn=None,
++                    ds: float = 0.05):
++    """**几何**可执行性判定（不含时间参数化）。
++
++    为什么需要单独的几何判定
++    ------------------------
++    wheel_tracker 是"几何参考路径的纯跟踪"，不按时间执行 Bspline：
++    它的 vx 由几何/侧向加速度给出，wz = vx·κ。因此 SCAN 的 Bspline
++    **时间参数化**（v/a/wz/alpha）不代表执行端的真实运动，用它做执行门控
++    会把本来可跑的平滑几何判死（实测 SCAN 重规划常给出 wz 3.4 rad/s，
++    但几何曲率完全在 R_min 之内）。
++
++    真正决定能不能跑的是：
++      · 曲率半径 >= r_min*(1+margin)（阿克曼最小转弯半径）
++      · 不需要倒车（几何切线方向连续、无折返）
++      · 三维车体扫掠无碰撞
++    时间参数化留给 `validate_bspline`，作为"规划器轨迹质量"的参考信息。
++    """
++    r = {"status": PASS, "reasons": [], "checks": {},
++         "capability": BODY_ONLY,
++         "whole_vehicle_status": WHOLE_VEHICLE_INCOMPLETE}
++    arr = np.asarray(pts, dtype=np.float64).reshape(-1, 3)
++    if len(arr) < 3:
++        r["status"] = INCOMPLETE
++        r["reasons"].append('几何点不足（%d）' % len(arr))
++        return r
++    res = resample_by_arc(arr, ds=ds)
++    pts2 = res[:, :2]
++    d = np.diff(pts2, axis=0)
++    seg = np.linalg.norm(d, axis=1)
++    seg = np.maximum(seg, 1e-9)
++    heading = np.arctan2(d[:, 1], d[:, 0])
++    dth = np.diff(heading)
++    dth = np.arctan2(np.sin(dth), np.cos(dth))
++    ds_mid = 0.5 * (seg[:-1] + seg[1:])
++    kappa = np.abs(dth) / np.maximum(ds_mid, 1e-9)
++    max_k = float(np.max(kappa)) if len(kappa) else 0.0
++    min_r = float('inf') if max_k < 1e-9 else 1.0 / max_k
++    required = limits.r_required
++    r["checks"]["radius"] = {"max_kappa": max_k, "min_radius": min_r,
++                             "required": required,
++                             "status": PASS if min_r >= required else FAIL}
++    if min_r < required:
++        r["status"] = FAIL
++        r["reasons"].append('几何最小曲率半径 %.4f m < 要求 %.4f m'
++                            % (min_r, required))
++    # 折返（几何意义上的"要倒车"）：切线方向累计反转超过 170°
++    total_turn = float(np.sum(np.abs(dth))) if len(dth) else 0.0
++    r["checks"]["turn"] = {"total_turn_rad": total_turn,
++                           "length": float(np.sum(seg))}
++    if total_turn > math.pi * 1.05 and not limits.allow_reverse:
++        r["status"] = FAIL
++        r["reasons"].append('几何路径累计转角 %.2f rad（>%.2f）：等价于折返，'
++                            '禁止倒车时不可执行'
++                            % (total_turn, math.pi * 1.05))
++    if collision_fn is not None:
++        hits = []
++        for i in range(len(res)):
++            j = min(i + 1, len(res) - 1)
++            dxy = res[j, :2] - res[i, :2]
++            yaw = math.atan2(float(dxy[1]), float(dxy[0])) if np.linalg.norm(dxy) > 1e-9 else 0.0
++            if collision_fn(res[i], yaw):
++                hits.append([float(v) for v in res[i]])
++        r["checks"]["collision"] = {"status": PASS if not hits else FAIL,
++                                    "hits": hits[:8], "n_hits": len(hits),
++                                    "samples": len(res)}
++        if hits:
++            r["status"] = FAIL
++            r["reasons"].append('几何扫掠碰撞：%d/%d 个采样点命中'
++                                % (len(hits), len(res)))
++    else:
++        r["checks"]["collision"] = {"status": INCOMPLETE, "hits": [],
++                                    "note": "未注入三维查询"}
++        r["status"] = INCOMPLETE
++        r["reasons"].append('未注入三维碰撞查询，几何判定不完整')
++    return r
++
++
+ def validate_bspline(bs: BsplineData,
+                      limits: Limits,
+                      now: Optional[float] = None,
+diff --git a/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py b/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
+index afd4aa05..765dcaae 100644
+--- a/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
++++ b/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
+@@ -56,6 +56,13 @@ except Exception:  # noqa: BLE001
+     HAVE_BSPLINE = False
+     Bspline = None  # type: ignore
+ 
++try:
++    from manda_motion_interfaces.msg import TrajPermit
++    HAVE_PERMIT = True
++except Exception:  # noqa: BLE001
++    TrajPermit = None  # type: ignore
++    HAVE_PERMIT = False
++
+ 
+ def _latched() -> QoSProfile:
+     return QoSProfile(history=HistoryPolicy.KEEP_LAST, depth=1,
+@@ -71,6 +78,18 @@ class WheelTracker(Node):
+         self.declare_parameter('odom_topic', '/Odometry')
+         self.declare_parameter('bspline_topic', 'planning/bspline')
+         self.declare_parameter('traj_valid_topic', 'traj_valid')
++        # ---- 有限期执行许可（唯一执行依据）----
++        self.declare_parameter('permit_topic', 'pct_scan/traj_permit')
++        # 许可失联阈值（**单调时钟**计量）：超过即停车，
++        # 不看"最后一次 bool 是不是 true"。
++        self.declare_parameter('permit_lost_s', 1.2)
++        # ROS 时钟停滞判定（仿真时钟暂停必须停车，不能凭旧时间继续跑）
++        self.declare_parameter('ros_clock_stall_s', 1.0)
++        # 退化几何阈值：小于该长度且未到达 ⇒ HOLD，不当作"正在推进"
++        self.declare_parameter('min_exec_len_m', 0.05)
++        # 几何执行预算（相对 length/v_max 的倍数 + 固定余量）
++        self.declare_parameter('exec_budget_scale', 2.5)
++        self.declare_parameter('exec_budget_slack_s', 8.0)
+         self.declare_parameter('tracking_state_topic', '/wheel_tracker_state')
+ 
+         # 实车限制（与 traj_validate.Limits 同一口径）
+@@ -97,6 +116,7 @@ class WheelTracker(Node):
+         self.declare_parameter('enable_output', False)
+         self.declare_parameter("odom_timeout_s", 1.0)
+         self.declare_parameter('traj_timeout_s', 20.0)
++        self.declare_parameter('traj_grace_s', 0.5)
+         self.declare_parameter('owner_name', 'pct_scan')
+ 
+         gp = self.get_parameter
+@@ -117,6 +137,7 @@ class WheelTracker(Node):
+         self.enable_output = bool(gp('enable_output').value)
+         self.odom_timeout = float(gp('odom_timeout_s').value)
+         self.traj_timeout = float(gp('traj_timeout_s').value)
++        self.traj_grace = float(gp('traj_grace_s').value)
+         self.owner_name = str(gp('owner_name').value)
+ 
+         self.pub_cmd = self.create_publisher(Twist, gp('cmd_vel_topic').value, 10)
+@@ -135,6 +156,38 @@ class WheelTracker(Node):
+         self.traj: Optional[np.ndarray] = None
+         self.traj_msg = None
+         self.traj_wall: Optional[float] = None
++        # 轨迹到达时的 ROS 时间：SCAN 的 Bspline.start_time 不是 ROS 时钟
++        # （实测与 now 相差上百秒），直接比较会永远"已过期"。这里以**收到
++        # 时刻**为锚，用 duration 作为可执行窗口——这是可验证的下界。
++        # 几何指纹（与后端用同一函数、同一采样参数算出来的）
++        self.geometry_hash: Optional[str] = None
++        # 轨迹池：几何指纹 -> 采样曲线。SCAN 重规划会不断换几何，
++        # 许可切换时必须能**原子**取到对应几何，而不是"先到先用"。
++        self.traj_pool: Dict[str, np.ndarray] = {}
++        self.traj_meta: Dict[str, Dict[str, object]] = {}
++        self.pool_order: List[str] = []
++        self.traj_length = 0.0
++        self.min_exec_len = float(gp('min_exec_len_m').value)
++        # ---- 执行许可状态（全部以单调时钟为时间尺度）----
++        self.permit = None
++        self.permit_recv_mono: Optional[float] = None
++        self.permit_seq_last = -1
++        self.permit_goal_uuid = ''
++        self.permit_lost_s = float(gp('permit_lost_s').value)
++        self.ros_clock_stall_s = float(gp('ros_clock_stall_s').value)
++        self.last_ros_now: Optional[float] = None
++        self.ros_clock_mono: Optional[float] = None
++        self.exec_bind_mono: Optional[float] = None
++        self.exec_deadline_mono: Optional[float] = None
++        self.exec_budget_scale = float(gp('exec_budget_scale').value)
++        self.exec_budget_slack = float(gp('exec_budget_slack_s').value)
++        self.arrive_xy_tol = self.arrive_tol
++        self.arrive_yaw_tol = 0.25
++        self.last_control_mono = 0.0
++        self.permit_replay_count = 0
++        # 观测用计量（供交付报告，不参与控制）
++        self.stats = {'permit_ok_ticks': 0, 'permit_rejects': {},
++                      'arrive_checks': 0}
+         self.traj_valid = False
+         self.traj_id = -1
+         self.arrive_count = 0
+@@ -151,6 +204,20 @@ class WheelTracker(Node):
+         self.create_subscription(Bool, gp('traj_valid_topic').value,
+                                  self.on_traj_valid, _latched(),
+                                  callback_group=self.sub_group)
++        if HAVE_PERMIT:
++            # ★ VOLATILE（不能 latched）：执行端重启后**不允许**凭一条陈旧的
++            #   持久化许可继续运动。
++            permit_qos = QoSProfile(depth=1,
++                                    reliability=ReliabilityPolicy.RELIABLE,
++                                    history=HistoryPolicy.KEEP_LAST,
++                                    durability=DurabilityPolicy.VOLATILE)
++            self.create_subscription(TrajPermit, gp('permit_topic').value,
++                                     self.on_permit, permit_qos,
++                                     callback_group=self.sub_group)
++        else:
++            self.get_logger().error(
++                'manda_motion_interfaces/TrajPermit 不可用：本跟踪器不会输出任何'
++                '速度（没有许可就不能动）')
+ 
+         self.owner_cli = None
+         self.release_cli = None
+@@ -202,17 +269,126 @@ class WheelTracker(Node):
+         #   足以把所有执行器线程占满 → 里程计回调被饿死，表现为
+         #   “里程计过期 10 s”但仿真端仍在 42 Hz 发布。dense=400 ⇒ 0.065 s。
+         if bs.traj_id == self.traj_id and self.traj is not None:
++            # 同一条轨迹的重发：只更新消息本体，**不延长任何有效期**。
++            # 有效期一律由 start_time+duration 与许可决定，重发改不了它。
++            self.traj_msg = bs
+             self.traj_wall = time.monotonic()
+             return
+         curve = tv.sample_curve(bs, ds=0.02, dense=400)
+-        self.traj = curve['pos']
+-        self.traj_msg = bs
+-        self.traj_id = bs.traj_id
++        pts = curve['pos']
++        gh = tv.geometry_hash(pts)
++        # 入池（保留最近 6 条），并登记消息与长度
++        self.traj_pool[gh] = pts
++        self.traj_meta[gh] = {'msg': bs, 'len': float(tv.path_length(pts)),
++                             'wall': time.monotonic()}
++        if gh in self.pool_order:
++            self.pool_order.remove(gh)
++        self.pool_order.append(gh)
++        while len(self.pool_order) > 6:
++            old = self.pool_order.pop(0)
++            self.traj_pool.pop(old, None)
++            self.traj_meta.pop(old, None)
++        # 若当前没有受许可绑定的几何，先用这条（首次任务）
++        if self.geometry_hash is None:
++            self._activate_geometry(gh)
++        self.get_logger().info(
++            '接收轨迹 traj_id=%s 长度=%.2f m 采样=%d 几何=%s（当前执行=%s）'
++            % (bs.traj_id, curve['length'], len(pts), gh,
++               self.geometry_hash))
++
++    def _activate_geometry(self, gh: str) -> bool:
++        """把执行几何原子切换到 gh（必须已在池里）。"""
++        pts = self.traj_pool.get(gh)
++        meta = self.traj_meta.get(gh)
++        if pts is None or meta is None:
++            return False
++        self.traj = pts
++        self.traj_length = float(meta['len'])
++        self.traj_msg = meta['msg']
++        self.traj_id = int(getattr(meta['msg'], 'traj_id', -1))
++        self.geometry_hash = gh
+         self.traj_wall = time.monotonic()
+         self.arrive_count = 0
+-        self.get_logger().info(
+-            '接收轨迹 traj_id=%s 长度=%.2f m 采样=%d'
+-            % (bs.traj_id, curve['length'], len(self.traj)))
++        return True
++
++    def on_permit(self, msg) -> None:
++        """接收有限期执行许可。
++
++        规则（与消息定义一致，逐条都可测）：
++          · 同任务同几何下 permit_seq 必须递增；回退/重复 ⇒ 判定为重放，
++            **忽略且不刷新计时**（重发不能续命）；
++          · 新 goal_uuid ⇒ 新任务：清空到达计数与执行预算，重新绑定；
++          · 计时一律用单调时钟。
++        """
++        now_mono = time.monotonic()
++        replay = (msg.goal_uuid == self.permit_goal_uuid
++                  and int(msg.permit_seq) <= self.permit_seq_last)
++        if replay:
++            self.permit_replay_count += 1
++            if self.permit_replay_count <= 3:
++                self.get_logger().warn(
++                    '忽略重放的执行许可 seq=%d（已见 %d）——重发不续期'
++                    % (int(msg.permit_seq), self.permit_seq_last))
++            return
++        new_task = (msg.goal_uuid != self.permit_goal_uuid)
++        self.permit = msg
++        self.permit_recv_mono = now_mono
++        self.permit_seq_last = int(msg.permit_seq)
++        self.permit_goal_uuid = str(msg.goal_uuid)
++        self.arrive_xy_tol = float(msg.arrive_xy_tol or self.arrive_tol)
++        self.arrive_yaw_tol = float(msg.arrive_yaw_tol or 0.25)
++        # 许可带来新几何：必须在池里找到对应曲线并**原子切换**，
++        # 否则"许可几何≠本地几何"会一直停车（实测就是这条把车停住）。
++        if str(msg.geometry_hash) and str(msg.geometry_hash) != self.geometry_hash:
++            if self._activate_geometry(str(msg.geometry_hash)):
++                self.get_logger().warn('执行几何切换 -> %s（traj=%s）'
++                                       % (msg.geometry_hash, msg.traj_id))
++            else:
++                self.get_logger().warn(
++                    '许可几何 %s 尚未收到对应轨迹（等待重发）'
++                    % (msg.geometry_hash,))
++        if new_task:
++            self.arrive_count = 0
++            self.exec_bind_mono = now_mono
++            # 执行预算：以"几何长度 / v_max"为物理下界，再乘安全倍数 + 余量。
++            # 这不是放宽有效期，而是把"这条几何最多需要多久"写成显式预算。
++            need = (self.traj_length / max(self.v_max, 1e-3)
++                    if self.traj_length > 0 else 10.0)
++            self.exec_deadline_mono = (now_mono + self.exec_budget_slack
++                                      + self.exec_budget_scale * need)
++            self.get_logger().warn(
++                '新任务许可：goal=%s traj=%s 几何=%s 预算=%.1f s'
++                % (self.permit_goal_uuid, msg.traj_id, msg.geometry_hash,
++                   self.exec_deadline_mono - now_mono))
++
++    def _permit_gate(self, now_mono: float):
++        """(ok, reason)。任何失败都必须停车，且原因要能落到状态串里。"""
++        if not HAVE_PERMIT:
++            return False, '无 TrajPermit 接口（不允许执行）'
++        if self.permit is None or self.permit_recv_mono is None:
++            return False, '无执行许可'
++        age = now_mono - self.permit_recv_mono
++        if age > self.permit_lost_s:
++            return False, '执行许可失联 %.2f s（阈值 %.2f s）' % (age,
++                                                                 self.permit_lost_s)
++        p = self.permit
++        bad = []
++        if not p.executor_allowed:
++            bad.append('executor_allowed=false')
++        if not p.sensors_ok:
++            bad.append('sensors_ok=false')
++        if not p.localization_ok:
++            bad.append('localization_ok=false')
++        if not p.planner_healthy:
++            bad.append('planner_healthy=false')
++        if not p.collision_checked:
++            bad.append('collision_checked=false')
++        if bad:
++            return False, '许可条件不满足：%s' % ','.join(bad)
++        if not p.reverse_allowed and self.allow_reverse:
++            # 许可禁止倒车时跟踪器也必须禁止（两边口径一致）
++            return False, '许可禁止倒车，但跟踪器 allow_reverse=true（口径不一致）'
++        return True, ''
+ 
+     def on_traj_valid(self, msg: Bool) -> None:
+         self.traj_valid = bool(msg.data)
+@@ -277,49 +453,143 @@ class WheelTracker(Node):
+     # -------------------------------------------------------------- 主循环
+     def control(self) -> None:
+         now = time.monotonic()
++        self.last_control_mono = now
++
++        # ---- 1) 里程计（自身的失联保护，单调时钟）----
+         if self.odom is None or self.odom_wall is None:
+             self.stop_output('无里程计')
+             return
+         if now - self.odom_wall > self.odom_timeout:
+             self.stop_output('里程计过期 %.2f s' % (now - self.odom_wall))
+             return
++
++        # ---- 2) ROS 时钟健康：暂停/回跳都必须停车 ----
++        now_ros = self._ros_now()
++        if self.last_ros_now is None:
++            self.last_ros_now, self.ros_clock_mono = now_ros, now
++        else:
++            if now_ros < self.last_ros_now - 0.5:
++                self.clock_jump_reason = ('ROS 时间回跳 %.2f s'
++                                          % (self.last_ros_now - now_ros))
++                self.permit_seq_after_jump = self.permit_seq_last
++                self.last_ros_now, self.ros_clock_mono = now_ros, now
++            elif now_ros == self.last_ros_now and \
++                    now - (self.ros_clock_mono or now) > self.ros_clock_stall_s:
++                self.stop_output('ROS 时钟停滞 %.2f s（消息时间不可信）'
++                                 % (now - self.ros_clock_mono))
++                return
++            elif now_ros > self.last_ros_now:
++                self.last_ros_now, self.ros_clock_mono = now_ros, now
++                self.clock_jump_reason = ''
++        if getattr(self, 'clock_jump_reason', ''):
++            # 回跳后必须等一条**新**许可（seq 递增）才继续，不能凭旧时间跑
++            if self.permit_seq_last <= getattr(self, 'permit_seq_after_jump', -1):
++                self.stop_output('%s：等待新许可' % self.clock_jump_reason)
++                return
++
++        # ---- 3) 执行许可（唯一执行依据）----
++        okp, why = self._permit_gate(now)
++        if not okp:
++            self.stats['permit_rejects'][why.split('（')[0]] = \
++                self.stats['permit_rejects'].get(why.split('（')[0], 0) + 1
++            self.stop_output(why)
++            return
++        self.stats['permit_ok_ticks'] += 1
++
++        # ---- 4) 轨迹本体 ----
+         if self.traj is None or self.traj_wall is None:
+             self.stop_output('无轨迹')
+             return
++        # traj_valid 保留为兼容显示与额外的保守门（AND），不再是唯一依据
+         if not self.traj_valid:
+             self.stop_output('轨迹未通过校验（traj_valid=false）')
+             return
+-        if now - self.traj_wall > self.traj_timeout:
+-            self.stop_output('轨迹缓存超时 %.1f s' % (now - self.traj_wall))
++        # 4b) 许可绑定的几何必须就是本地这条几何
++        if not self.geometry_hash or self.geometry_hash != self.permit.geometry_hash:
++            self.stop_output('许可几何(%s) 与本地轨迹几何(%s) 不一致'
++                             % (self.permit.geometry_hash, self.geometry_hash))
+             return
+-        # Bspline 自身有效期（start_time + duration）
++        # 4c) Bspline 时间域：只作为**陈旧上界**（不按时间参数化执行）
+         bs = self.traj_msg
+-        if bs is not None and bs.start_time is not None and bs.start_time > 1.0:
+-            remain = bs.start_time + bs.duration - self._ros_now()
+-            if remain < 0.0:
+-                self.stop_output('轨迹已过期 %.2f s' % (-remain))
++        if (bs is not None and bs.start_time is not None
++                and float(getattr(bs, 'duration', 0.0)) > 0.0
++                and bs.start_time > 1e5):
++            remain = bs.start_time + float(bs.duration) - now_ros
++            if remain < -self.traj_grace:
++                self.stop_output('轨迹超出时间域 %.2f s（start_time=%.3f）'
++                                 % (-remain, bs.start_time))
+                 return
++        # 4d) 执行预算（单调时钟）
++        if self.exec_deadline_mono is not None and now > self.exec_deadline_mono:
++            self.stop_output('执行超出预算 %.1f s（几何 %.2f m）'
++                             % (now - self.exec_deadline_mono, self.traj_length))
++            return
++        if now - self.traj_wall > self.traj_timeout:
++            self.stop_output('轨迹缓存无更新 %.1f s（许可仍在，但几何长期未刷新）'
++                             % (now - self.traj_wall))
++            return
+ 
+         p = np.array([self.odom['x'], self.odom['y'], self.odom['z']])
+         yaw = self.odom['yaw']
+         traj = self.traj
+-        goal = traj[-1]
+ 
+-        dist_goal = float(np.linalg.norm((goal - p)[:2]))
+-        at_end = int(np.argmin(np.linalg.norm(traj[:, :2] - p[:2], axis=1))) >= len(traj) - 2
++        # ---- 5) 退化几何：分清"已到达"与"没有可执行路径" ----
++        if self.traj_length < self.min_exec_len:
++            gx, gy, gz = self.permit.goal_xyz
++            d_goal = float(np.hypot(gx - p[0], gy - p[1]))
++            gyaw = self._quat_yaw(*self.permit.goal_quat)
++            dyaw = abs(math.atan2(math.sin(gyaw - yaw), math.cos(gyaw - yaw)))
++            self.stats['arrive_checks'] += 1
++            if d_goal <= self.arrive_xy_tol and dyaw <= self.arrive_yaw_tol:
++                self.arrive_count += 1
++                self.stop_output('到达（退化轨迹，位置 %.3f m / 朝向 %.3f rad，'
++                                 '确认 %d/%d）'
++                                 % (d_goal, dyaw, self.arrive_count, self.arrive_n))
++                if self.arrive_count >= self.arrive_n:
++                    self.state = 'ARRIVED'
++                    self._publish_state('distance_remaining=0.000;'
++                                        'pos_err=%.3f;yaw_err=%.3f'
++                                        % (d_goal, dyaw))
++                return
++            self.arrive_count = 0
++            # HOLD：明确"没有可推进的几何"，不是"正在推进"
++            self.state = 'HOLD'
++            self._publish_cmd(0.0, 0.0)
++            self._publish_state('HOLD;reason=degenerate_geometry;len=%.3f;'
++                                'pos_err=%.3f;yaw_err=%.3f'
++                                % (self.traj_length, d_goal, dyaw))
++            return
+ 
+-        # ---- 到达判定：位置 + 到尾部 + 连续确认 ----
+-        if dist_goal <= self.arrive_tol and at_end:
++        goal = traj[-1]
++        dist_goal = float(np.linalg.norm((goal - p)[:2]))
++        at_end = int(np.argmin(np.linalg.norm(traj[:, :2] - p[:2], axis=1)))
++        at_end = at_end >= len(traj) - 2
++
++        # ---- 6) 到达判定：位置 + 朝向 + 到尾部 + 连续确认 ----
++        gyaw = self._quat_yaw(*self.permit.goal_quat)
++        dyaw = abs(math.atan2(math.sin(gyaw - yaw), math.cos(gyaw - yaw)))
++        if dist_goal <= self.arrive_xy_tol and at_end:
++            self.stats['arrive_checks'] += 1
+             self.arrive_count += 1
+-            self.stop_output('到达（误差 %.3f m，确认 %d/%d）'
+-                             % (dist_goal, self.arrive_count, self.arrive_n))
++            self.stop_output('到达判定：位置 %.3f m 朝向 %.3f rad，确认 %d/%d'
++                             % (dist_goal, dyaw, self.arrive_count,
++                                self.arrive_n))
+             if self.arrive_count >= self.arrive_n:
++                if dyaw > self.arrive_yaw_tol:
++                    # 位置到了但朝向不达标：不能算到达
++                    self.state = 'STOPPED'
++                    self._publish_state('ARRIVE_REJECTED;pos_err=%.3f;'
++                                        'yaw_err=%.3f;yaw_tol=%.3f'
++                                        % (dist_goal, dyaw,
++                                           self.arrive_yaw_tol))
++                    return
+                 self.state = 'ARRIVED'
+-                self._publish_state('distance_remaining=0.000')
++                self._publish_state('distance_remaining=0.000;pos_err=%.3f;'
++                                    'yaw_err=%.3f' % (dist_goal, dyaw))
+             return
+         self.arrive_count = 0
+ 
+-        # ---- 纯跟踪：在候选前瞻里找第一个曲率可行的 ----
++        # ---- 7) 纯跟踪 ----
+         ok, vx, kappa, info = self._pure_pursuit(p, yaw, traj, dist_goal)
+         if not ok:
+             self.stop_output(info)
+@@ -327,11 +597,16 @@ class WheelTracker(Node):
+ 
+         self.state = 'TRACKING'
+         self._publish_cmd(vx, kappa)
+-        remain = float(np.sum(np.linalg.norm(np.diff(
+-            traj[int(np.argmin(np.linalg.norm(traj[:, :2] - p[:2], axis=1))):, :2],
+-            axis=0), axis=1)))
+-        self._publish_state('distance_remaining=%.3f;vx=%.3f;wz=%.3f;L=%.2f'
+-                            % (remain, self.cmd_vx, self.cmd_wz, info['lookahead']))
++        i0 = int(np.argmin(np.linalg.norm(traj[:, :2] - p[:2], axis=1)))
++        remain = float(np.sum(np.linalg.norm(np.diff(traj[i0:, :2], axis=0),
++                                            axis=1)))
++        self._publish_state('distance_remaining=%.3f;vx=%.3f;wz=%.3f;L=%.2f;'
++                            'yaw_err=%.3f'
++                            % (remain, self.cmd_vx, self.cmd_wz,
++                               info['lookahead'], dyaw))
++
++    def _quat_yaw(self, x: float, y: float, z: float, w: float) -> float:
++        return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+ 
+     def _ros_now(self) -> float:
+         return self.get_clock().now().nanoseconds / 1e9
+diff --git a/src/wheeltec_robot_nav2/launch/_manda_env.py b/src/wheeltec_robot_nav2/launch/_manda_env.py
+index e6f18c77..e91d97f9 100644
+--- a/src/wheeltec_robot_nav2/launch/_manda_env.py
++++ b/src/wheeltec_robot_nav2/launch/_manda_env.py
+@@ -48,13 +48,39 @@ def read_env_file(path=None):
+ 
+ 
+ def desired_domain():
+-    """返回应当使用的 domain 字符串。manda.env 为准。"""
++    """返回应当使用的 domain 字符串（**生产默认行为**）。manda.env 为准。"""
+     configured = read_env_file().get("ROS_DOMAIN_ID", "").strip()
+     if configured:
+         return configured
+     return os.environ.get("ROS_DOMAIN_ID", "").strip() or "42"
+ 
+ 
++def production_domain():
++    """工程配置里的生产域（不看终端环境变量）。"""
++    configured = read_env_file().get("ROS_DOMAIN_ID", "").strip()
++    return configured or "42"
++
++
++def resolve_domain(explicit=""):
++    """解析最终域，并判定是否为**隔离测试域**。
++
++    优先级：
++      1. 显式参数 ``explicit``（launch 的 ``ros_domain_id``）
++      2. 环境变量 ``MANDA_TEST_DOMAIN``（命令行临时指定）
++      3. 生产默认：manda.env → 终端 ROS_DOMAIN_ID → 0
++
++    ★ 关键：显式指定测试域时**不得**被内部逻辑改回生产域；
++      同时必须标记为 test，以便 launch 跳过所有 systemd / 生产服务操作。
++    返回 (domain, source, is_test)。
++    """
++    prod = production_domain()
++    chosen = (explicit or "").strip() or os.environ.get(
++        "MANDA_TEST_DOMAIN", "").strip()
++    if chosen:
++        return chosen, "explicit_test", chosen != prod
++    return desired_domain(), "manda_env", False
++
++
+ def domain_summary():
+     """返回 (terminal_domain, forced_domain, mismatch) 供日志打印。"""
+     terminal = os.environ.get("ROS_DOMAIN_ID", "").strip()
+@@ -62,12 +88,24 @@ def domain_summary():
+     return terminal, forced, bool(terminal) and terminal != forced
+ 
+ 
+-def force_domain_actions():
+-    """生成用于 LaunchDescription 的动作列表。"""
++def force_domain_actions(explicit=""):
++    """生成用于 LaunchDescription 的动作列表。
++
++    ``explicit`` 非空时使用该域（隔离测试），且**不做**“与生产不一致”警告——
++    因为那正是测试意图。生产默认调用方式不变。
++    """
+     from launch.actions import LogInfo, SetEnvironmentVariable
+ 
++    domain, source, is_test = resolve_domain(explicit)
++    actions = [SetEnvironmentVariable("ROS_DOMAIN_ID", domain)]
++    if is_test:
++        actions.append(LogInfo(msg=(
++            "[manda] 隔离测试域 ROS_DOMAIN_ID=%s（生产配置=%s，来源=%s）："
++            "本启动不会操作 systemd 定位服务、不会暂停生产进程"
++            % (domain, production_domain(), source))))
++        return actions
++
+     terminal, forced, mismatch = domain_summary()
+-    actions = [SetEnvironmentVariable("ROS_DOMAIN_ID", forced)]
+     if mismatch:
+         actions.append(LogInfo(msg=(
+             "[manda] 警告: 终端 ROS_DOMAIN_ID=%s 与工程配置 %s 不一致，"
+diff --git a/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py b/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+index 42d45a4c..ccda08ad 100644
+--- a/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
++++ b/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+@@ -43,7 +43,7 @@ from ament_index_python.packages import get_package_share_directory
+ _LAUNCH_DIR = os.path.dirname(os.path.realpath(__file__))
+ if _LAUNCH_DIR not in sys.path:
+     sys.path.insert(0, _LAUNCH_DIR)
+-from _manda_env import force_domain_actions  # noqa: E402
++from _manda_env import force_domain_actions, production_domain  # noqa: E402
+ 
+ from launch import LaunchDescription  # noqa: E402
+ from launch.actions import (  # noqa: E402
+@@ -111,8 +111,34 @@ def _prepare_navigation(context, *args, **kwargs):
+     if backend not in ('nav2', 'pct_scan'):
+         raise RuntimeError(
+             'navigation_backend 必须是 nav2 或 pct_scan，当前=%r' % backend)
++
++    # ---- 隔离测试域：显式指定时不能被内部逻辑改回生产域 ----
++    explicit_domain = str(LaunchConfiguration('ros_domain_id').perform(context)).strip()
++    prod = production_domain()
++    is_test_domain = bool(explicit_domain) and explicit_domain != prod
++    domain_actions = []
++    if is_test_domain:
++        from launch.actions import SetEnvironmentVariable
++        if backend != 'pct_scan':
++            raise RuntimeError(
++                'ros_domain_id=%s（非生产域 %s）只能与 navigation_backend:=pct_scan 一起用。\n'
++                '  nav2 分支会执行 switch_to_navigation / wait_ready / verify_map，\n'
++                '  这些会操作 systemd 定位服务与生产地图，隔离测试域里必须禁止。'
++                % (explicit_domain, prod))
++        domain_actions = [
++            SetEnvironmentVariable('ROS_DOMAIN_ID', explicit_domain),
++            LogInfo(msg='[nav] 隔离测试域 ROS_DOMAIN_ID=%s（生产=%s）：'
++                        '跳过 systemd 定位/地图校验/生产进程操作'
++                    % (explicit_domain, prod)),
++        ]
++        print('[nav] 隔离测试域 ROS_DOMAIN_ID=%s（生产=%s）' % (explicit_domain, prod),
++              flush=True)
++
+     if backend == 'pct_scan':
+-        return _prepare_pct_scan(context, modes)
++        return domain_actions + _prepare_pct_scan(context, modes)
++
++    # 生产 Nav2 分支：域强制沿用原逻辑（manda.env 为准），行为不变
++    domain_actions = force_domain_actions()
+ 
+     # ================= 以下为原有 Nav2 路径（行为不变） =================
+     # ① 停建图 + 停重复导航 + 确保后台定位服务运行
+@@ -246,7 +272,7 @@ def _prepare_navigation(context, *args, **kwargs):
+         condition=IfCondition(enable_motion_guard),
+     )
+ 
+-    actions = [
++    actions = domain_actions + [
+         LogInfo(msg='[nav] 定位已就绪，启动导航（Ctrl+C 只停导航，定位继续运行）'),
+         Node(
+             name='waypoint_cycle',
+@@ -281,32 +307,62 @@ def _prepare_pct_scan(context, modes):
+     manifest = LaunchConfiguration('map_group_manifest').perform(context)
+     frame = LaunchConfiguration('frame_id').perform(context)
+     lio_config = LaunchConfiguration('lio_config').perform(context)
++    executor_mode = str(LaunchConfiguration('executor_mode').perform(context)).strip()
++    sim_scene = str(LaunchConfiguration('pct_scan_sim_scene').perform(context)).strip()
++    sim_tomogram = str(LaunchConfiguration('pct_scan_tomogram').perform(context)).strip()
++    obstacle_insert_sec = str(LaunchConfiguration('pct_scan_insert_sec').perform(context))
++    obstacle_remove_sec = str(LaunchConfiguration('pct_scan_remove_sec').perform(context))
++    explicit_domain = str(LaunchConfiguration('ros_domain_id').perform(context)).strip()
++    is_test_domain = bool(explicit_domain) and explicit_domain != production_domain()
+ 
+     print('[nav][pct_scan] 后端选择: navigation_backend=pct_scan '
+-          'execution_enabled=%s' % execution_enabled, flush=True)
++          'execution_enabled=%s executor_mode=%s sim_scene=%r domain=%s%s'
++          % (execution_enabled, executor_mode, sim_scene,
++             explicit_domain or production_domain(),
++             '（隔离测试域）' if is_test_domain else ''), flush=True)
+     print('[nav][pct_scan] 不停止建图/不重启雷达/不启动四足控制器/不启动 nav2 控制器栈',
+           flush=True)
+ 
+     # 1) 传感器就绪：只检查，不启动（防止重复启动雷达）
+-    ok, reason = modes.wait_topics(60)
+-    if not ok:
+-        raise RuntimeError(
+-            'pct_scan 后端需要已有的传感器输入，但检查未通过：%s\n'
+-            '  本后端**不会**启动雷达（避免与在建图/定位进程重复）。\n'
+-            '  请先确认 rslidar 驱动与底盘服务在运行：\n'
+-            '    systemctl status %s --no-pager\n'
+-            '    ros2 topic hz /rslidar_points'
+-            % (reason, modes.UNIT_LOCALIZATION))
+-
+-    # 2) LIO 必须在跑（不启动它，也不重启它）
+-    if not modes.topic_has_publisher('/Odometry', timeout=10.0):
+-        raise RuntimeError(
+-            'pct_scan 后端需要持续的 LIO 输入（/Odometry + /cloud_registered），'
+-            '当前没有发布者。\n'
+-            '  · 本后端不会自行启动 FAST-LIO：重启会生成新的 camera_init，\n'
+-            '    新坐标系**不能**直接冒充旧地图的 map。\n'
+-            '  · 请先用既有建图入口启动 LIO（不要重复启动雷达），\n'
+-            '    或使用与地图组 manifest 同一会话的 LIO 进程。')
++    #    ★ 隔离测试域里不做生产传感器检查：那里没有 /scan、/odom_combined、/map，
++    #      也没有 systemd 定位服务。改为检查必要的包/可执行是否存在。
++    if is_test_domain:
++        missing = []
++        for pkg in ('scan_planner', 'pct_planner', 'manda_pct_scan_adapter',
++                    'manda_pct_scan_backend'):
++            try:
++                get_package_share_directory(pkg)
++            except Exception:  # noqa: BLE001
++                missing.append(pkg)
++        if missing:
++            raise RuntimeError(
++                '隔离测试域缺少包：%s\n'
++                '  请先 source 隔离工作区：\n'
++                '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
++                % ', '.join(missing))
++        print('[nav][pct_scan] 隔离测试域：跳过的生产检查 = switch_to_navigation / '
++              'wait_topics(/scan,/odom_combined,/map) / verify_map / wait_ready',
++              flush=True)
++    else:
++        ok, reason = modes.wait_topics(60)
++        if not ok:
++            raise RuntimeError(
++                'pct_scan 后端需要已有的传感器输入，但检查未通过：%s\n'
++                '  本后端**不会**启动雷达（避免与在建图/定位进程重复）。\n'
++                '  请先确认 rslidar 驱动与底盘服务在运行：\n'
++                '    systemctl status %s --no-pager\n'
++                '    ros2 topic hz /rslidar_points'
++                % (reason, modes.UNIT_LOCALIZATION))
++
++        # 2) LIO 必须在跑（不启动它，也不重启它）
++        if not modes.topic_has_publisher('/Odometry', timeout=10.0):
++            raise RuntimeError(
++                'pct_scan 后端需要持续的 LIO 输入（/Odometry + /cloud_registered），'
++                '当前没有发布者。\n'
++                '  · 本后端不会自行启动 FAST-LIO：重启会生成新的 camera_init，\n'
++                '    新坐标系**不能**直接冒充旧地图的 map。\n'
++                '  · 请先用既有建图入口启动 LIO（不要重复启动雷达），\n'
++                '    或使用与地图组 manifest 同一会话的 LIO 进程。')
+ 
+     # 3) 地图组：给了 manifest 就必须通过；没给则显式标 NOT_READY
+     if manifest:
+@@ -331,19 +387,30 @@ def _prepare_pct_scan(context, modes):
+             os.path.join(backend_share, 'launch', 'pct_scan_backend.launch.py')),
+         launch_arguments={
+             'execution_enabled': 'true' if execution_enabled else 'false',
++            'executor_mode': executor_mode,
+             'map_group_manifest': manifest,
+             'frame_id': frame,
+             'lio_config': lio_config,
++            'sim_scene': sim_scene,
++            'sim_tomogram': sim_tomogram,
++            'obstacle_insert_sec': obstacle_insert_sec,
++            'obstacle_remove_sec': obstacle_remove_sec,
+         }.items(),
+     )
+ 
+-    return [
+-        LogInfo(msg='[nav][pct_scan] 启动 PCT/SCAN 后端（规划校验；'
+-                    'execution_enabled=%s）' % execution_enabled),
++    actions = [
++        LogInfo(msg='[nav][pct_scan] 启动 PCT/SCAN 后端（execution_enabled=%s, '
++                    'executor_mode=%s）'
++                    % (execution_enabled, executor_mode)),
+         LogInfo(msg='[nav][pct_scan] Nav2 控制器栈与 SCAN 四足控制器均未启动；'
+                     '/navigate_to_pose 不存在'),
+         backend_launch,
+     ]
++    if sim_scene:
++        actions.insert(1, LogInfo(msg=(
++            '[nav][pct_scan] 仿真链：scene=%s（仅测试域；不发布速度到真实底盘）'
++            % sim_scene)))
++    return actions
+ 
+ 
+ def generate_launch_description():
+@@ -363,7 +430,6 @@ def generate_launch_description():
+ 
+     return LaunchDescription([
+         # 强制与常驻定位使用同一 ROS_DOMAIN_ID
+-        *force_domain_actions(),
+         DeclareLaunchArgument(
+             'map', default_value=default_map,
+             description='期望加载的地图 yaml（用于启动前一致性校验）'),
+@@ -414,5 +480,27 @@ def generate_launch_description():
+             default_value='/nvme/sunrise/manda_cpy/src/manda_3d_perception/config/'
+                           'fastlio_airy.yaml',
+             description='FAST-LIO 配置（pct_scan 后端读取 T_I_L 外参）'),
++        DeclareLaunchArgument(
++            'executor_mode', default_value='none',
++            description=('pct_scan 后端的执行器模式。none（默认）=不执行、'
++                         '不返回导航成功；sim=交给仿真底盘，到达后才成功并标注 SIMULATED')),
++        DeclareLaunchArgument(
++            'ros_domain_id', default_value='',
++            description=('显式指定 ROS 域（隔离测试用，例如 77）。为空时沿用 manda.env '
++                         '的生产域（默认行为不变）。指定非生产域时会跳过所有 systemd/'
++                         '生产服务操作')),
++        DeclareLaunchArgument(
++            'pct_scan_sim_scene', default_value='',
++            description=('非空时在 pct_scan 分支内启动仿真链（sim_scene/adapter/SCAN/'
++                         'PCT/sim_chassis/wheel_tracker）。仅允许在隔离测试域使用')),
++        DeclareLaunchArgument(
++            'pct_scan_tomogram', default_value='',
++            description='pct_scan 仿真链使用的 tomogram pickle 路径'),
++        DeclareLaunchArgument(
++            'pct_scan_insert_sec', default_value='-1',
++            description='仿真动态障碍插入时刻（秒，-1=不插入）'),
++        DeclareLaunchArgument(
++            'pct_scan_remove_sec', default_value='-1',
++            description='仿真动态障碍移除时刻（秒，-1=不移除）'),
+         OpaqueFunction(function=_prepare_navigation),
+     ])

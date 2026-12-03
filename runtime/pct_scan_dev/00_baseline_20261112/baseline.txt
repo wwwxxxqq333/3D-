@@ -1,0 +1,24 @@
+# 本轮开发起始基线（只读记录，不含代码改动）
+date: 2026-11-12T13:05:13+08:00
+repo: /nvme/sunrise/manda_cpy
+head_commit: 2e927df8fcfc0b1a1ac36dda430a67399344cff1
+head_subject: V3.01: 三维建图导航 + nav2 准入
+tags: V3.01 
+worktree_dirty_count: 0
+
+## 工具链
+ros_distro: humble
+os: PRETTY_NAME="Ubuntu 22.04.5 LTS"
+arch: aarch64
+python: Python 3.10.12
+numpy: 1.26.4
+gcc: 11.4.0
+cmake: cmake version 3.22.1
+
+## 关键运行时版本
+nav2_bringup: 1.1.20
+nav2_controller: 1.1.20
+nav2_smac_planner: 1.1.20
+nav2_amcl: 1.1.20
+spatio_temporal_voxel_layer: 2.3.4
+slam_toolbox: 2.6.10

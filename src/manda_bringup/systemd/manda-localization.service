@@ -1,0 +1,51 @@
+# manda 基础定位常驻服务
+#
+# 开机自动运行：底盘/里程计 + 雷达 + IMU + EKF + TF + map_server + AMCL + pose_memory
+# 不启动导航模块，不发送任何运动命令或导航目标。
+#
+# 安装: sudo bash src/manda_bringup/scripts/install_systemd.sh
+# 手工: sudo systemctl start|stop|restart|status manda-localization
+
+[Unit]
+Description=manda base localization (chassis + lidar + IMU + EKF + map_server + AMCL + pose_memory)
+Documentation=file:/nvme/sunrise/manda_cpy/src/wheeltec_robot_nav2/launch/base_localization.launch.py
+After=network-online.target can0-activate.service time-sync.target
+Wants=network-online.target
+# can0 是必需硬件，但 can0-activate.service 是 oneshot，其 ExecStart
+#   ip link set can0 type can bitrate 500000 && ip link set up can0
+# 在 can0 已 UP 时会因 EBUSY 失败且无法自愈。若用 Requires=，该单元一旦
+# failed，定位服务就永远起不来，并报
+#   "A dependency job for manda-localization.service failed"
+# （与实际权限无关，长期被误判为 sudo 免密问题）。
+# 因此改为软依赖 Wants=（保留 After 顺序），can0 就绪由
+# manda-localization.sh 自己保证；manda_modes.py 启动前也会 reset-failed 修复。
+Wants=can0-activate.service
+# 与建图模式互斥：slam_toolbox 与 AMCL 不能同时发布 map -> odom。
+Conflicts=manda-mapping.service
+RequiresMountsFor=/nvme/sunrise/manda_cpy
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sunrise
+Group=sunrise
+SupplementaryGroups=dialout
+Environment=HOME=/home/sunrise
+Environment=ROS_DOMAIN_ID=42
+Environment=ROS_LOCALHOST_ONLY=0
+# 统一环境配置源（优先生效，可覆盖上面的默认值）
+EnvironmentFile=-/nvme/sunrise/manda_cpy/src/manda_bringup/config/manda.env
+Environment=RCUTILS_LOGGING_BUFFERED_STREAM=1
+WorkingDirectory=/nvme/sunrise/manda_cpy
+ExecStart=/nvme/sunrise/manda_cpy/install/manda_bringup/lib/manda_bringup/manda-localization.sh
+# SIGINT 让 ros2 launch 正常转发 Ctrl+C，pose_memory 会在退出前补存一次有效位姿。
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=30
+# 异常退出（进程崩溃、设备拔插、DDS 故障）后自动恢复。
+Restart=always
+RestartSec=5
+StartLimitBurst=0
+
+[Install]
+WantedBy=multi-user.target

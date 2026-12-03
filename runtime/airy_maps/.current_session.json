@@ -1,0 +1,10 @@
+{
+  "session_id": "lio_20261113-180803_bag",
+  "bag_dir": "/nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-180803_bag",
+  "pcd_path": "/nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-180803.pcd",
+  "manifest": "/nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-180803_bag.session.json",
+  "launch_pid": 177407,
+  "started_at": "2026-11-13T18:08:06",
+  "fastlio_config": "/nvme/sunrise/manda_cpy/install/manda_3d_perception/share/manda_3d_perception/config/fastlio_airy.yaml",
+  "extrinsic_status": "urdf_nominal_not_measured"
+}

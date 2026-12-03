@@ -1,0 +1,313 @@
+<!--
+  manda 航点专用 BT 变体（自动生成，勿手改）
+  ============================================================
+  ★ 本文件由 tools/gen_bt_no_near_route.py 从
+    navigate_forward_backup.xml 自动生成，删除三段仅适用于默认入口的流程：
+      · NearRouteThenVerify：JSON 航点入口已自行做过近距离分流；
+      · StartAlignFailClosed：先规划/跟踪当前路径，失败后仍保留安全旋转恢复；
+      · GoalPrecisionVerify：JSON 航点入口自己执行末端两阶段验收
+        （XY≤3cm 停阿克曼 → 安全旋转 → 复检/有限蟹行）。
+
+  用途：JSON 航点入口（json_waypoint_navigator）在每一段开头已用
+  runNearLeg()/decideNearBranch() 做过近距离分流。回退到 Nav2 的航点直接
+  从当前位姿规划；只有失败恢复时才按健康门、碰撞扫掠、执行权和规划预验
+  决定是否旋转，不在规划前按固定角度阈值强制转向。
+  末端验收由任务层统一负责：Nav2 只需把车开到目标附近，任务层再在
+  确认取消/停稳/执行权交还后做安全旋转与有限蟹行微调。
+
+  所以 JSON 回退时会通过 NavigateToPose.goal.behavior_tree 指定本文件：
+    · RViz 单点目标  → 默认 BT（含 route），近距离由 BT 接管
+    · JSON 航点回退  → 本文件（无重复分流/预先起步旋转）
+
+  ⚠ 不要手工编辑本文件。要改结构请改
+    navigate_forward_backup.xml，然后重新运行生成脚本。
+-->
+
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <!-- ★ 2026-12-01：三模式统一入口（RViz 与 JSON 航点走同一套策略）
+           RViz 点 2D Goal Pose 走的是本文件，此前**完全绕过**近距离蟹行，
+           近处目标被丢给 Smac(DUBIN, R_min=0.50 m) ⇒ 起点到目标只有几十厘米
+           时规划必然失败。下面两道门把同一个决策补进来：
+
+           ⓪ MandaNearBranchRouter(mode=route)：距离 >1 m 不接管（FAILURE），
+              1 m ≥ 距离 > 3 cm 交给 /execute_leg（协调器按 |Δyaw| 选择
+              「保持朝向直接蟹行」或「先旋转对正、停稳后蟹行」）；
+              完成则整树成功。
+              安全类硬失败（取消/急停/接管/执行失败/超时）会置
+              blackboard near_branch_abort=true —— 见 guard。
+           ① MandaNearBranchRouter(mode=guard)：放在原导航分支最前面。
+              一旦上一步置了 abort 标志就 FAILURE，使整条阿克曼分支失败，
+              **不降级绕过保护**；无标志则 SUCCESS 放行。
+           ② MandaAlreadyAtGoal(check_only) —— 已在容差内则整棵树直接成功
+           ③ MandaStartAlign(mode=start) —— 起步对正，每个目标只做一次
+           ④ MandaGoalVerify(mode=verify) —— 终点 XY≤3cm / yaw≤3° 才报成功
+         后三者复用同一个 MandaSafeRotate 类（不同 mode），因此
+         扫掠 / 规划预验 / 执行权 / 0x04 确认 / 断流停车逻辑完全一致。 -->
+    <Fallback name="NavigateSmart">
+      <!-- ⓪ 近距离接管 + 统一终点核验
+             ★ 2026-12-01：蟹行成功后**也必须**做 XY≤3cm / yaw≤3° 核验。
+               此前 route 成功直接让整棵树 SUCCESS，绕过了 GoalPrecisionVerify，
+               于是"蟹行路径没有最终位姿核验、阿克曼路径有"两种口径不一致。
+               现在把核验挂在 route 之后：蟹行完成 → 停稳 → 核验；
+               若位置超差直接判失败（不用旋转冒充成功），
+               若仅朝向超差则原地纠偏一次。
+             核验不适用/几何不可行(route FAILURE)时，整个 Fallback 第一支失败，
+             自然落到下面走原阿克曼+旋转导航（含它自己的 GoalPrecisionVerify）。 -->
+    <Sequence name="DoNavigation">
+      <!-- ① 降级闸门：近距离分支硬失败后，禁止再走阿克曼 -->
+      <MandaNearBranchRouter
+        name="NearBranchGuard"
+        mode="guard"
+        require_enable="true"/>
+    <Fallback name="SkipIfAlreadyThere">
+      <!-- ★ 已在目标容差内 ⇒ 不规划、不动车，直接成功（2026-11-30 现场事故）
+             事故：车停在目标上（差 2cm / 0.1°），再发同一目标时
+               HybridPlanner: failed to create plan, no valid path found.
+             SmacPlannerHybrid 的 minimum_turning_radius=0.5 m，而起点终点
+             只差 2 cm，Dubin 曲线生成不出可行路径 ⇒ RecoveryNode 反复
+             重规划，恢复次数涨到 11，车一步不动，最后 ABORTED。
+             语义上"已经在终点"就是成功，不该再规划。
+             本节点是**只读**判定：不申请执行权、不发布任何速度。 -->
+      <MandaSafeRotate
+        name="AlreadyAtGoal"
+        mode="check_only"
+        cmd_vel_topic="cmd_vel_nav"
+        costmap_topic="/local_costmap/costmap"
+        global_frame=""
+        robot_base_frame="base_footprint"
+        footprint="[[-0.365,-0.25],[-0.365,0.25],[0.365,0.25],[0.365,-0.25]]"
+        spin_speed="0.08"
+        xy_tolerance="0.03"
+        yaw_tolerance_deg="3.0"
+        timeout_sec="5.0"
+        require_plan_check="false"
+        require_owner="false"
+        allow_degraded_owner="true"/>
+
+    <Sequence name="AlignNavigateVerify">
+      <!-- ★ 起步对正：**fail-closed**（2026-11-30 安全审查）
+             - 航向差 ≤ 60°：直接 SUCCESS（不做任何运动）
+             - 已在目标容差内：直接 SUCCESS（不做任何运动）
+             - 航向差 > 60° 且扫掠 + 旋转后规划预验都通过：转到位再放行
+             - 扫掠被挡 / 代价图不新鲜 / 健康异常 / 取不到位姿 / 执行权被拒：
+               直接 FAILURE，整条任务结束。
+           这里【不能】再用 AlwaysSuccess 兜底：
+           一旦兜底，旋转会被交给 FollowPath 里的 RotationShim，
+           而它是本工程唯一没有完整扫掠、也不申请 OWNER_SPIN 的旋转入口，
+           等于把"安全故障"静默降级成"无保护旋转"。 -->
+
+    <!-- ★ 外层恢复次数固定为 2（每任务最多 2 次恢复）
+         语义（nav2_behavior_tree recovery_node.cpp）：
+           number_of_retries=N 表示主节点失败后最多执行 N 次恢复子节点，
+           第 N 次恢复后若主节点仍失败，则 halt() 并返回 FAILURE，
+           NavigateToPose 以 ABORTED 结束。
+         所以 2 = 最多「健康检查 + 清图刷新 + 有限重规划」两轮，
+         之后结束本任务，不会无限重试。
+
+         为什么这样更安全：
+           · 本工程真正的恢复失败根因是传感器断流（scan 掉到 4 Hz），
+             那种情况继续运动没有意义，由 motion_guard 锁存停车，
+             不该靠 BT 反复试；
+           · 结束任务后导航栈保持 active，还能接下一个新目标，
+             不会像 motion_guard 锁存那样整栈 inactive。
+         Nav2 的终点 RotationShim 旋转不属于此恢复分支，保持原配置。 -->
+    <RecoveryNode number_of_retries="2" name="NavigateAckermannOnly">
+      <PipelineSequence name="PlanAndFollowWithStablePath">
+
+        <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+          <Fallback name="ComputePathFallback">
+            <!-- 路径仍有效且目标未变 -> 沿用现有路径, 不重算 -->
+            <ReactiveSequence name="CheckIfPathStillValid">
+              <Inverter>
+                <GlobalUpdatedGoal/>
+              </Inverter>
+              <IsPathValid path="{path}"/>
+            </ReactiveSequence>
+            <ComputePathToPose
+              goal="{goal}"
+              path="{path}"
+              planner_id="HybridPlanner"/>
+          </Fallback>
+          <!-- ★ 2026-10-28: 恢复子节点必须包 Fallback（同 ClearAndRetry 的理由）★
+               RecoveryNode 的第二子节点返回 FAILURE 会走
+                 recovery_node.cpp: current_child_idx_==1 / FAILURE
+                 → halt(); return FAILURE
+               即【整个 NavigateToPose 立即结束】，连外层 3 次重试都拿不到。
+               而本节点 number_of_retries="1" ⇒ 它是**会真正执行**的
+               （不像 FollowPath 那个 retries=0 的死代码）。
+               裸 ClearEntireCostmap 一旦超时（原 default_server_timeout=20ms
+               时几乎必然超时）就会直接杀死导航。
+               清图只是抹掉历史障碍标记，失败不影响安全 ⇒ 降级为等 1 秒。 -->
+          <Fallback name="ClearGlobalCostmapOnPlanFail">
+            <ClearEntireCostmap
+              name="ClearGlobalCostmapContext"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+            <Wait wait_duration="1"/>
+          </Fallback>
+        </RecoveryNode>
+
+        <RecoveryNode number_of_retries="0" name="FollowPath">
+          <FollowPath
+            path="{path}"
+            controller_id="FollowPath"/>
+          <!-- ★ 2026-10-28: 同样包 Fallback ★
+               注意 retries=0 时本子节点目前【不会执行】（源码
+               `if (retry_count_ < number_of_retries_)` 即 0<0 为 false，
+               直接 halt()+FAILURE，恢复子节点根本不被 tick）。
+               这里仍然保护，是为了将来有人把 retries 改回 >=1 时
+               不会立刻踩到同一个"清图超时杀死整条任务"的坑。 -->
+          <Fallback name="ClearBothOnFollowFailure">
+            <Sequence name="ClearOnFollowFailure">
+              <ClearEntireCostmap
+                name="ClearLocalCostmapContext"
+                service_name="local_costmap/clear_entirely_local_costmap"/>
+              <ClearEntireCostmap
+                name="ClearGlobalCostmapFollow"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+            <Wait wait_duration="1"/>
+          </Fallback>
+        </RecoveryNode>
+
+      </PipelineSequence>
+
+      <Sequence name="StationaryHealthCostmapReplan">
+        <!-- FollowPath aborts with a stop command. No motion action is run in recovery. -->
+        <!-- Fail closed: retry the health check once after a short wait, then abort recovery. -->
+        <Fallback name="RequireHealthyBeforeRecovery">
+          <MandaHealthGate
+            name="HealthGateBeforeReplan"
+            topic="/perception_health"
+            health_stale_ms="3000"
+            fail_open="false"
+            require="扫描 /scan;三维障碍 /rslidar_points_nav;点云 原始 /rslidar_points;TF 里程计;TF 定位;底盘反馈 /odom_wheel;代价图订阅 三维障碍;运动执行权 /cmd_vel"/>
+          <Sequence name="WaitThenRecheckHealth">
+            <Wait wait_duration="1"/>
+            <MandaHealthGate
+              name="HealthGateRecheck"
+              topic="/perception_health"
+              health_stale_ms="3000"
+              fail_open="false"
+              require="扫描 /scan;三维障碍 /rslidar_points_nav;点云 原始 /rslidar_points;TF 里程计;TF 定位;底盘反馈 /odom_wheel;代价图订阅 三维障碍;运动执行权 /cmd_vel"/>
+          </Sequence>
+        </Fallback>
+
+        <!-- Global costmap updates at 1 Hz; wait two cycles after clearing before planning. -->
+        <Fallback name="ClearCostmapsAndWaitForRefresh">
+          <Sequence name="ClearBothCostmaps">
+            <ClearEntireCostmap
+              name="ClearLocalCostmap"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap
+              name="ClearGlobalCostmap"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+            <Wait wait_duration="2"/>
+          </Sequence>
+          <Wait wait_duration="2"/>
+        </Fallback>
+
+        <!-- ★ 2026-11-30：恢复旋转（取代旧行为树里的固定 90° <Spin>）★
+             MandaSafeRotate 自己完成“选角度 + 执行”：
+               ① 按 30° 步长、从最小幅值开始生成候选（不写死 90°/180°）；
+               ② 每个候选先做旋转扫掠碰撞检查（manda_collision_check）；
+               ③ 再用 ComputePathToPose 的 start/use_start，以“假设已转到该角度”
+                  的位姿为起点向本任务 goal 规划一次，规划不出路径就不转；
+               ④ 只有同时通过 ②③ 的角度才会真正下发 wz（走 /cmd_vel_nav，
+                  经 velocity_smoother 到 /cmd_vel；|wz| >= 桥的 spin_wz_enter
+                  时底盘自动切 0x04）。
+             找不到任何安全角度 ⇒ 本节点 FAILURE ⇒ 下面的 Fallback 直接等 1 秒
+             继续重规划（不清空、不重试旋转），绝不盲转。 -->
+        <Fallback name="OptionalSafeRotation">
+          <Sequence name="SafeRotationThenRefresh">
+            <MandaSafeRotate
+              name="RecoverySafeRotate"
+              mode="recovery"
+              cmd_vel_topic="cmd_vel_nav"
+              costmap_topic="/local_costmap/costmap"
+              global_frame=""
+              robot_base_frame="base_footprint"
+              footprint="[[-0.365,-0.25],[-0.365,0.25],[0.365,0.25],[0.365,-0.25]]"
+              spin_speed="0.10"
+              candidate_step_deg="30.0"
+              candidate_max_deg="150.0"
+              yaw_tolerance_deg="3.0"
+              timeout_sec="20.0"
+              no_motion_timeout_sec="2.5"
+              costmap_wait_sec="12.0"
+              costmap_stale_sec="3.0"
+              health_stale_sec="3.0"
+              recheck_sec="0.2"
+              mode_confirm_sec="3.0"
+              require_plan_check="true"
+              plan_check_timeout_sec="3.0"
+              require_owner="true"
+              allow_degraded_owner="false"
+              timeout_pad_sec="8.0"
+              min_timeout_sec="6.0"
+              max_timeout_sec="60.0"
+              max_rotations_per_goal="2"/>
+            <ClearEntireCostmap
+              name="ClearLocalAfterRotate"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap
+              name="ClearGlobalAfterRotate"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+            <Wait wait_duration="2"/>
+          </Sequence>
+          <Wait wait_duration="1"/>
+        </Fallback>
+
+        <!-- At most two planning attempts per recovery; the outer RecoveryNode caps recovery runs at two. -->
+        <Fallback name="ReplanAfterRecovery">
+          <RetryUntilSuccessful num_attempts="2">
+            <ComputePathToPose
+              goal="{goal}"
+              path="{path}"
+              planner_id="HybridPlanner"/>
+          </RetryUntilSuccessful>
+          <Wait wait_duration="1"/>
+        </Fallback>
+      </Sequence>
+    </RecoveryNode>
+
+      <!-- ★ 终点核验（不得只靠 GoalChecker 就报成功）★
+           controller_server 的 GoalChecker 可能在某一控制周期满足 XY+yaw 后
+           返回成功；这里在整棵树最后再核一次停稳后的实际位姿：
+             XY 合成误差 ≤ 0.03 m 且 |yaw| ≤ 3° ⇒ SUCCESS
+             只有“位置已在容差内、仅朝向超差”才允许原地纠偏一次（带扫掠）
+             位置超差 ⇒ FAILURE（绝不用旋转冒充成功） -->
+    </Sequence>
+    </Fallback>
+    </Sequence>
+
+      <!-- ★ 2026-11-30 兜底：导航流程已失败时，再核对一次"是不是其实已经到了"。
+             为什么需要它：
+             AlreadyAtGoal 只在 BT 收到目标的那一刻判一次。车若在中途正常
+             行驶、最后停在目标附近（例如只剩 2~5 cm，小于 Smac 的
+             minimum_turning_radius=0.5 m），此时 RecoveryNode 内的
+             ComputePathToPose 会反复报
+               HybridPlanner: failed to create plan, no valid path found.
+             而 Fallback 已经进入第二个子节点，不会回头重判 AlreadyAtGoal，
+             于是整条任务 ABORTED —— 明明车就在终点上。
+             把本节点放在 Fallback 的**第二分支**，就能在 Navigation 判失败后
+             再做一次只读核验：在容差内则整条任务成功，否则才真正失败。
+             同样**不申请执行权、不发布任何速度**。 -->
+      <MandaSafeRotate
+        name="AcceptIfArrived"
+        mode="check_only"
+        cmd_vel_topic="cmd_vel_nav"
+        costmap_topic="/local_costmap/costmap"
+        global_frame=""
+        robot_base_frame="base_footprint"
+        footprint="[[-0.365,-0.25],[-0.365,0.25],[0.365,0.25],[0.365,-0.25]]"
+        spin_speed="0.08"
+        xy_tolerance="0.03"
+        yaw_tolerance_deg="3.0"
+        timeout_sec="5.0"
+        require_plan_check="false"
+        require_owner="false"
+        allow_degraded_owner="true"/>
+    </Fallback>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,245 @@
+<!--
+  manda 阿克曼专用 BT — 稳定全局路径 + 失败时碰撞检查自旋并重规划
+  ============================================================
+  【★★★ 2026-09-29 重要教训, 改本文件前必读 ★★★】
+  本文件曾短暂改回 <RateController hz="1.0"> 每秒重规划, 结果立刻重现
+  "到点后原地绕圈/画圈"。这是 V2.05 已修过的 bug:
+      git show 81383f5b
+      "去掉 RateController hz=1.0 每秒全局重规划 (DUBIN 终点绕圈根因)"
+  根因: DUBIN 从【当前位姿】重新搜索, 车一动位姿就变 -> 每秒出一条
+        不同的进场弧线; 终点附近路径点挤在一起, 弧线在目标两侧反复
+        横跳, 车就绕着目标画圈。yaw 容差 0.20rad 在这种横跳下永远
+        收敛不了。
+  ∴ 全局路径必须【一段导航内保持不变】, 只允许在真正失效时重算。
+  ⇒ 不要用 RateController。用下面的 IsPathValid 门控。
+
+  【本版本结构与 V2.05 一致 (已被现场验证)】
+    <PipelineSequence>           每帧重 tick 之前的子节点
+      └ <RecoveryNode retries=1>
+          <Fallback name="ComputePathFallback">
+            <ReactiveSequence name="CheckIfPathStillValid">
+              <Inverter><GlobalUpdatedGoal/></Inverter>  非新目标
+              <IsPathValid path="{path}"/>               且路径仍有效
+            </ReactiveSequence>      -> 成立: Fallback 成功, 沿用现有 path
+            <ComputePathToPose .../> -> 不成立(路径空/失效/新目标): 重规划
+          </Fallback>
+          <ClearEntireCostmap .../> 规划失败才清全局代价图
+      └ <FollowPath .../>
+
+  【关键源码依据】IsPathValid 对【空路径】返回 invalid:
+      planner_server.cpp:538  if (request->path.poses.empty())
+                                  response->is_valid = false;
+    ⇒ 首次 tick 时 {path} 为空 -> 必然走 ComputePathToPose, 能正常起步。
+    另: 它只把 LETHAL(254) 与 INSCRIBED(253) 判为失效, 即"路径穿进
+        车体中心 0.26m 硬区"才重算 —— 这正是我们需要的最小触发条件。
+
+  【保留 Fallback 而非直接 IsPathValid 的原因】
+    PipelineSequence 在子节点 RUNNING 时会重 tick 之前的兄弟节点;
+    用一个恒返回成功的 Fallback 把"检查+重规划"包成一个【原子门】,
+    避免 IsPathValid 的瞬时 FAILURE 打断 PipelineSequence 的正常流水。
+
+  【恢复分支】
+  清理代价地图后先调用 Spin。Spin 自身会检查机器人足迹的旋转扫掠空间；
+  若起点处于致命空间或旋转会碰撞，则回退到 Wait，再继续重规划。
+  Spin 之后**显式重算全局路径**（见下方 ReplanAfterSpin 的说明）：
+  isPathValid() 不比较起点朝向，旋转后旧路径会被误判为有效而复活。
+  BackUp 仍不启用，因为底盘倒车被明确禁止。
+
+  【2026-10-23 快速脱困改造（现场事故驱动）】
+  事故：航点 4 规划出 11.58m 路径，车走到 R=0.50m 极限后 cmd 归零卡死。
+        旧结构下要连续失败 2 轮才轮到 Spin：
+          内层 FollowPath RecoveryNode(retries=1) -> 60s -> 清图 -> 再 FollowPath
+          -> 再 60s -> 冒泡外层 -> 才 Spin          ≈ 133 秒
+        而 nav_timeout_sec=180，Spin 做完只剩 36 秒，走不完 10m -> 超时取消。
+  改动（均为配置层，未改源码）：
+    ① param_manda.yaml  movement_time_allowance: 60.0 -> 5.0
+       依据：angular_dist_threshold=3.20>π 使 RotationShim 的旋转分支失效，
+       FollowPath 内部永远不会原地旋转，所以不存在"旋转被误判卡住"的风险。
+    ② 本文件 内层 FollowPath RecoveryNode  number_of_retries: 1 -> 0
+       首次无进展就直接冒泡到外层，Spin 约在 5.7 秒启动（实测底盘换模式
+       0x01->0x04 只需 0.37 秒）。ClearOnFollowFailure 不再执行，
+       但外层 ClearAndRetry 本来就会清两层代价图，能力不丢。
+    ③ waypoint_navigator.launch.py  nav_timeout_sec: 180 -> 400
+       容纳多次 Spin + 长绕行路径。
+  注意：外层 RecoveryNode 的 number_of_retries="3" 必须保留，
+        否则恢复失败会直接结束整个导航任务（实测最多允许 3 次 Spin）。
+
+  依赖节点(均已确认可用):
+    Inverter / ReactiveFallback  -> BT.CPP 核心 (libbehaviortree_cpp_v3.so)
+    GlobalUpdatedGoal / IsPathValid / PipelineSequence / RecoveryNode
+    ClearEntireCostmap / ComputePathToPose / FollowPath -> nav2_behavior_tree
+  注: 本文件在 install/ 下是 symlink, 改完重启导航即生效, 无需 colcon build。
+      但 param_manda.yaml 与 launch 也需重启对应节点/进程才生效。
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="3" name="NavigateAckermannOnly">
+      <PipelineSequence name="PlanAndFollowWithStablePath">
+
+        <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+          <Fallback name="ComputePathFallback">
+            <!-- 路径仍有效且目标未变 -> 沿用现有路径, 不重算 -->
+            <ReactiveSequence name="CheckIfPathStillValid">
+              <Inverter>
+                <GlobalUpdatedGoal/>
+              </Inverter>
+              <IsPathValid path="{path}"/>
+            </ReactiveSequence>
+            <ComputePathToPose
+              goal="{goal}"
+              path="{path}"
+              planner_id="HybridPlanner"/>
+          </Fallback>
+          <!-- ★ 2026-10-28: 恢复子节点必须包 Fallback（同 ClearAndRetry 的理由）★
+               RecoveryNode 的第二子节点返回 FAILURE 会走
+                 recovery_node.cpp: current_child_idx_==1 / FAILURE
+                 → halt(); return FAILURE
+               即【整个 NavigateToPose 立即结束】，连外层 3 次重试都拿不到。
+               而本节点 number_of_retries="1" ⇒ 它是**会真正执行**的
+               （不像 FollowPath 那个 retries=0 的死代码）。
+               裸 ClearEntireCostmap 一旦超时（原 default_server_timeout=20ms
+               时几乎必然超时）就会直接杀死导航。
+               清图只是抹掉历史障碍标记，失败不影响安全 ⇒ 降级为等 1 秒。 -->
+          <Fallback name="ClearGlobalCostmapOnPlanFail">
+            <ClearEntireCostmap
+              name="ClearGlobalCostmapContext"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+            <Wait wait_duration="1"/>
+          </Fallback>
+        </RecoveryNode>
+
+        <RecoveryNode number_of_retries="0" name="FollowPath">
+          <FollowPath
+            path="{path}"
+            controller_id="FollowPath"/>
+          <!-- ★ 2026-10-28: 同样包 Fallback ★
+               注意 retries=0 时本子节点目前【不会执行】（源码
+               `if (retry_count_ < number_of_retries_)` 即 0<0 为 false，
+               直接 halt()+FAILURE，恢复子节点根本不被 tick）。
+               这里仍然保护，是为了将来有人把 retries 改回 >=1 时
+               不会立刻踩到同一个"清图超时杀死整条任务"的坑。 -->
+          <Fallback name="ClearBothOnFollowFailure">
+            <Sequence name="ClearOnFollowFailure">
+              <ClearEntireCostmap
+                name="ClearLocalCostmapContext"
+                service_name="local_costmap/clear_entirely_local_costmap"/>
+              <ClearEntireCostmap
+                name="ClearGlobalCostmapFollow"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+            <Wait wait_duration="1"/>
+          </Fallback>
+        </RecoveryNode>
+
+      </PipelineSequence>
+
+      <Sequence name="ClearAndRetry">
+        <!-- ★ 2026-10-28: 清图必须包在 Fallback 里（现场连续两次 ABORTED）★
+             事故：车以 0.199 m/s 正常行驶中，恢复流程第 1 步
+             "清局部代价图"发起后 19.1 ms，整个导航就被判 ABORTED；
+             planner_server 日志里 "clear" 出现 0 次，证明第 2 步
+             "清全局代价图"根本没被调用。根因是
+             default_server_timeout 只有 20 ms（已在 param_manda.yaml 改为 500），
+             BtServiceNode::check_future() 超时即返回 FAILURE，
+             而本 Sequence 是【裸 Sequence】：任一子项 FAILURE
+             ⇒ RecoveryNode 的 current_child_idx_==1 / FAILURE 分支
+                → halt(); return FAILURE
+             ⇒ 整个 NavigateToPose 立即结束，连外层 3 次重试都拿不到。
+
+             处理：与同文件 ReplanAfterSpin 完全相同的既有做法 ——
+             用 Fallback 把"清两张图"包成一个【原子门】，失败就等 1 秒继续。
+             理由：清图的唯一作用是抹掉代价图里的历史障碍标记，
+             它失败【不构成继续导航的安全问题】（图里留着旧标记只会更保守），
+             绝不该因此杀掉整条任务。代价是极端情况下多 Spin 几次，
+             由外层 number_of_retries=3 兜底，次数有限，不会无限循环。
+
+             ⚠ wait_duration 单位是【秒】(见 SpinOrWait 处说明)，只能填正整数。 -->
+        <Fallback name="ClearCostmaps">
+          <Sequence name="ClearBothCostmaps">
+            <ClearEntireCostmap
+              name="ClearLocalCostmap"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+
+            <ClearEntireCostmap
+              name="ClearGlobalCostmap"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Wait wait_duration="1"/>
+        </Fallback>
+
+        <!-- 先由 Spin 的局部碰撞检查决定是否能原地脱困。
+             起点/旋转空间无效时回退到 Wait，再重新规划。
+
+             ★ 方向选择 (2026-10-23 补) ★
+               Spin 内部每拍都做足迹扫掠碰撞检查:
+                 nav2_behaviors/plugins/spin.cpp
+                   if (!isCollisionFree(...)) { stopRobot(); return FAILED; }
+                   cmd_vel->angular.z = copysign(vel, cmd_yaw_);   // 方向由符号定
+                   remaining_yaw = abs(cmd_yaw_) - abs(relative_yaw_);  // 只算幅值
+               ⇒ spin_dist 取负值 = 反向旋转, 且两种方向共用同一套进度判定。
+               左边转不开(车尾/侧面会碰墙)时, 用 Fallback 依次尝试:
+                 顺时针 90° -> 逆时针 90° -> Wait 1 秒继续重规划
+               每次碰撞失败都是【立即】返回 FAILED, 不会空等到 time_allowance,
+               所以多这一层几乎不增加耗时。
+
+             ⚠ wait_duration 的单位是【秒】，不是毫秒！
+                nav2_behavior_tree/plugins/action/wait_action.cpp (1.1.20):
+                  int duration; getInput("wait_duration", duration);
+                  goal_.time.sec = duration;      // ← 直接写进 sec 字段
+                且 duration 是 int：写 0.1 会被截断成 0 -> 立即完成；
+                写 100 就是【100 秒】。故只能填正整数，这里取最小 1 秒。 -->
+        <Fallback name="SpinOrWait">
+          <Spin name="SpinRecovery" spin_dist="1.570796" time_allowance="20"/>
+          <Spin name="SpinRecoveryReverse" spin_dist="-1.570796" time_allowance="20"/>
+          <Wait wait_duration="1"/>
+        </Fallback>
+
+        <!-- ★ 2026-10-23: 旋转后必须显式重规划 ★
+             为什么不能指望 PipelineSequence 自己重算:
+               planner_server.cpp:533 isPathValid() 只做三件事 ——
+               路径非空 / 跳过已走过的点 / 检查 LETHAL 与 INSCRIBED 格,
+               **完全不比较路径起点朝向**。旋转 90° 后位姿变了但位置没变,
+               旧路径仍会被判为"有效"而被复用, MPPI 于是继续按【按旧朝向
+               算出来的 Dubin 弧】走 -> 再次转不过来 -> 又卡住 -> 又 Spin,
+               白白消耗外层 3 次重试。
+             这里直接用新位姿重算, 输出 {path} 正是 FollowPath 读的那个端口,
+             因此 ComputePathToPose 成功 = 控制器一定会拿到新路径。
+
+             失败分支设计 (重要, 改这里前必读):
+               RetryUntilSuccessful(2) 让规划器在清图之后有第二次机会;
+               若两次都失败, 外层 Fallback 吃掉失败并 Wait 1 秒后返回 SUCCESS,
+               目的是【不立刻杀死整个导航】—— 如果这里让 Sequence 直接
+               FAILURE, RecoveryNode 会 `halt(); return FAILURE`
+               (recovery_node.cpp 的 current_child_idx_==1 / FAILURE 分支),
+               整个 NavigateToPose 立即结束, 连剩下的重试都拿不到。
+
+               ★ 为什么 "Wait 成功" 不会让空路径流到 FollowPath ★
+                 nav2_behavior_tree/plugins/action/compute_path_to_pose_action.cpp:
+                   BT::NodeStatus ComputePathToPoseAction::on_aborted() {
+                     nav_msgs::msg::Path empty_path;
+                     setOutput("path", empty_path);   // 失败即清空 {path}
+                     return BT::NodeStatus::FAILURE;
+                   }
+                 而 planner_server 的 isPathValid 对空路径直接判无效:
+                   if (request->path.poses.empty()) { is_valid = false; return; }
+                 ⇒ 本 Sequence 返回 SUCCESS 后, 下一拍 PipelineSequence 先跑
+                   ComputePathToPose 分支, CheckIfPathStillValid 看到空路径
+                   → IsPathValid=FALSE → 强制重算, 不沿用旧路径。
+                 即: "清空" 本身就是"必须重新规划"的强信号, 不是假装成功。
+                 代价: 极端情况下可能多 Spin 几次, 由外层 number_of_retries=3
+                 兜底, 次数有限, 不会无限循环。
+
+             ⚠ wait_duration 单位是【秒】(见 SpinOrWait 处的说明), 只能填正整数。 -->
+        <Fallback name="ReplanAfterSpin">
+          <RetryUntilSuccessful num_attempts="2">
+            <ComputePathToPose
+              goal="{goal}"
+              path="{path}"
+              planner_id="HybridPlanner"/>
+          </RetryUntilSuccessful>
+          <Wait wait_duration="1"/>
+        </Fallback>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

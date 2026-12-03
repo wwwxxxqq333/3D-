@@ -1,0 +1,67 @@
+# ============================================================================
+# FAST-LIO2 + Airy 参数【草案 — 未上线，未验证】
+# ----------------------------------------------------------------------------
+# 状态：DRAFT。本轮未编译 fast_lio，未启动，未接管定位。
+#
+# ⚠ 外参 extrinsic_T / extrinsic_R 目前标为 TODO_MEASURE。
+#   **禁止用零外参上线**：零外参会把雷达坐标系当成 IMU 坐标系，
+#   建出的地图尺度正确但位姿全错，且不会报错。
+#
+# 已知阻塞项（见阶段1报告）：
+#   1. 原独立 IMU 的 gyro_z 原始计数恒为 0（设备侧），FAST-LIO2 无法估计航向。
+#   2. 原独立 IMU 实际输出仅 10.03 Hz，远低于 LIO 常用 100 Hz。
+#   3. Airy 垂直 FOV = 0~90°（朝上），无地面约束、看不到低矮障碍。
+# ============================================================================
+/**:
+  ros__parameters:
+    # --- 通用 ---
+    feature_extract_enable: false
+    point_filter_num: 3          # 86k 点/帧，先降采样保实时；上线前需评估
+    max_iteration: 3
+    filter_size_surf: 0.2
+    filter_size_map: 0.4
+    cube_side_length: 1000.0
+    runtime_pos_log_enable: false
+
+    # --- 地图保存 ---
+    map_file_path: "/nvme/sunrise/manda_cpy/runtime/airy_phase1/map_airy.pcd"
+    pcd_save_en: true
+
+    common:
+      lid_topic: "/airy_points_for_lio"   # airy_to_lio 输出（time=相对秒）
+      imu_topic: "/imu/data_raw"          # 原独立 IMU（不使用 /rslidar_imu）
+      time_sync_en: false
+      time_offset_lidar_to_imu: 0.0       # TODO_MEASURE：雷达时钟与主机时钟不同基
+
+    preprocess:
+      lidar_type: 2                       # 2 = velodyne_handler（需 float32 'time'）
+      scan_line: 96                       # Airy 96 线（原模板是 32）
+      scan_rate: 10                       # 实测 9.8~10.0 Hz
+      timestamp_unit: 0                   # ★ 0=秒。airy_to_lio 输出即为秒。
+                                          #   若误设 2(微秒) 会把 0.1 s 当成 0.1 us，
+                                          #   去畸变彻底失效且不报错。
+      blind: 0.2                          # Airy 盲区 0.1 m + 余量（模板原为 2.0）
+
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0                   # 水平 360°（垂直 0~90°，FAST-LIO 不建模）
+      det_range: 30.0                     # Airy 30 m @10% NIST
+      extrinsic_est_en: false             # 先离线标定，不在线估计
+      # ---- TODO_MEASURE：必须实测后再填，禁止用 0 ----
+      extrinsic_T: [0.0, 0.0, 0.0]        # TODO_MEASURE  m，IMU 原点在雷达系
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]        # TODO_MEASURE  行主序
+
+    publish:
+      path_en: false
+      scan_publish_en: true
+      dense_publish_en: true
+      scan_bodyframe_pub_en: true
+
+    pcd_save:
+      pcd_save_en: true
+      interval: -1                        # 全部帧存成一个 pcd

@@ -1,0 +1,418 @@
+# ============================================================
+# 多模式导航参数（2026-10-28：近距离自动蟹行接入航点导航）
+# ------------------------------------------------------------
+# 正式任务默认值：
+#   · dry_run=false、allow_crab=true —— 真实执行模式
+#   · near_branch_only=true          —— 协调器只服务近距离两分支
+#
+# 安全底线仍然是“未验证即拒绝”：
+#   crab_dir_verified_deg=0 且 crab_allow_unverified_start=false
+#   ⇒ 底盘有效轮角=0 ⇒ 任何横移方案在**发出第一个速度帧之前**被拒绝，
+#     日志类别为“底盘未就绪或蟹形能力未开放”。
+#   完成空旷区标定后，把两处 crab_dir_verified_deg 填成同一实测值
+#   （本文件 + turn_on_wheeltec_robot_01/config/manda_param.yaml），
+#   近距分支才会真实执行。
+#
+# 调试开关：
+#   dry_run: true      —— 只看候选，绝不发模式/速度
+#   allow_crab: false  —— 横移候选不参与决策
+# ============================================================
+
+crab_to_pose:
+  ros__parameters:
+    frame_id: map
+    robot_base_frame: base_footprint
+    cmd_topic: /cmd_vel_crab
+    odom_topic: /odom_wheel
+    costmap_topic: /global_costmap/costmap
+    chassis_state_topic: /chassis/motion_state
+    owner_name: crab_to_pose
+
+    # 首轮待标定的初始值（实施方案第 9 节）
+    max_speed: 0.05          # 平移合速度上限 m/s
+    min_speed: 0.008
+    accel: 0.05              # m/s²（声明保留，实际斜坡在底盘桥 CrabRamp）
+    decel: 0.05              # m/s²
+    # ⚠ 本节点【只在此处声明一次】position_tolerance。
+    #   2026-10-29：旧文件里出现过两次（0.05 与 0.020），ROS 2 参数解析器
+    #   是「后者覆盖前者」——已在最小节点上实测确认生效值是 0.020。
+    #   但两份键会让"改上面那条却没生效"成为最难查的一类故障，故删除重复项。
+    #   取值要求：严格小于 multimode_leg_executor.position_tolerance(0.03)，
+    #   否则执行器会停在"刚好踩线"的位置，被外层验收判失败。
+    #   外层 3cm ⇒ 内层取 0.015（launch 也按 near_crab_pos_tol_m 的 1/2 派生）。
+    position_tolerance: 0.015
+    # ★ 2026-12-02：蟹行保持车头的容差与最终验收统一为 3°。
+    #   旧 5° 会让“旋转后蟹行”把 yaw 带出 3°，而旋转预算已用尽。
+    yaw_hold_tolerance_deg: 3.0
+    yaw_abort_tolerance_deg: 15.0
+    control_hz: 20.0
+    timeout_sec: 60.0
+    mode_timeout_sec: 4.0
+    owner_timeout_sec: 3.0
+    stop_verify_sec: 3.0
+    # ★ 2026-10-29：交还执行权 + 等回 0x01 的【独立硬超时】★
+    #   唯一参数源：不再用 stop_verify+mode_timeout+owner_timeout 相加推导
+    #   （报告里曾出现 10 s / 8 s 两个值）。与协调器的同名参数同值同义。
+    #   超时一律报 ERR_MODE_TIMEOUT，绝不保留 SUCCESS。
+    mode_handoff_budget_sec: 8.0
+    still_speed_eps: 0.008
+    costmap_stale_sec: 3.0
+    # ★ 2026-10-29：横移执行中也卡 TF 新鲜度（两段分判 + 时间戳推进）★
+    #   横移靠闭环位姿，TF 断了继续发速度就是用旧位姿在开。
+    #   语义与 multimode_leg_executor 下的同名参数完全一致（同一套 tf_advance.hpp）。
+    tf_stale_stop_sec: 1.0
+    loc_stale_stop_sec: 5.0
+    tf_stall_detect_sec: 1.0
+    loc_stall_detect_sec: 1.2
+    odom_frame: odom_combined
+    # map->odom 的单次修正超限时停止本段；不把定位跳变当成真实运动/到位。
+    localization_jump_m: 0.05
+    localization_jump_yaw_deg: 3.0
+    no_progress_sec: 4.0
+    no_progress_dist: 0.02
+    brake_margin: 0.10
+    # 制动前视的反应时间（秒）。前视长度 =
+    #     v*brake_reaction_sec + v²/(2*decel) + brake_margin
+    # RUN 阶段每拍都用**最新**代价图沿当前指令方向做一次前视扫掠，
+    # 障碍出现 / 地图更新使前方不再通行 ⇒ 立即停车报 ERR_COLLISION。
+    # 当前值下（v=0.05, decel=0.05）：0.025 + 0.025 + 0.10 = 0.150 m，
+    # 远大于纯制动距离 0.025 m。
+    brake_reaction_sec: 0.5
+    sweep_sample_step: 0.02
+    treat_unknown_as_blocked: true
+    # ★ 起步门控（2026-10-28 真机实测结论：必须 false）★
+    #   本车 VCU 是【先驱动后转向】：必须先收到非零 0x402，0x102 才会变化。
+    #   实测三档（speed=0.02）：
+    #     30°: 车体起开 0.60s / 四轮到位 0.90s
+    #     84°: 车体起开 0.50s / 四轮到位 1.30s
+    #     90°: 车体起开 0.60s / 四轮到位 1.50s（0.0→31.3→67.8→87.6→89.6°）
+    #   true 时桥在轮角验证前只发零速 ⇒ 零向量无方向 ⇒ 永不摆轮 ⇒ 死锁。
+    #   15:17:22 已实测复现：0x02 ACTIVE、入口 (0.017,0.010)、出口恒零速、
+    #   1.5 s 后轮角未到位停止超时，车一步未动。
+    #   false 后：起步 0.3~0.9 s 内四轮尚未摆正，低速下有 6~45 mm 胎面滑动。
+    require_wheel_ready: false
+    ackermann_mode: 1
+    crab_mode: 2
+
+    # 蟹形方向能力（必须与底盘桥一致）
+    #   执行器在运行中会再兜一次：方向不在能力内就立刻停车报错，
+    #   不再依赖桥“静默截断”（桥现在也是整条拒绝并停车）。
+        # ★ 2026-10-28 改为 true（用户现场决定，近距离双向位置纠偏）★
+    #   目标落在车体正侧方附近时所需 Vx 会在 0 附近变号；旧配置下整段被拒。
+    #   物理上 φ>90° 仍可行：α = φ-180（如 92.4° ⇒ 轮角 -87.6° 配反向轮速），
+    #   仍通过 0x02 的 Vx/Vy 交由 VCU 解算，轮角上限保持 ±90° 不放宽。
+    #   必须与底盘桥 crab_allow_reverse_vx 同值，否则会出现
+    #   "上游认为可行、下游静默拒绝"（桥会整条拒绝并停车）。
+    crab_allow_reverse_vx: true
+    crab_protocol_dir_deg: 90.0    # 协议 V1.24：0x02 四轮转角 ±90°
+    # 实车能力：2026-10-28 真机实测、四轮同时达标    #   30° → 四轮均值 30.5° / 最大偏差 0.7°
+    #   84° → 四轮均值 84.3° / 最大偏差 0.4°（84.3/84.3/84.3/84.3）
+    #   90° → 四轮均值 90.0° / 最大偏差 0.2°（90.1/90.0/90.0/90.0）
+    #   故取四轮共同满足的 90° 作为已验证方向锥。
+    crab_dir_verified_deg: 90.0
+    crab_allow_unverified_start: false
+    # 方向吸附容差（度）：越界量不超过它时把速度向量旋到能力边界
+    # （仍在锥内）再下发，超过才中止。本车锥恰为 ±90°，纯侧移的车体
+    # 前向分量只有零点几毫米，TF 噪声使它变号 ⇒ 方向从 +89.9° 跳到
+    # +90.3°，而 90.3° 需要 Vx<0 ⇒ 整段被判不可行（实车已触发）。
+    # 代价：位置残差上界 = 行程·sin(tol)，1.5° @0.3 m 约 8 mm。
+    # 三处必须同值（本文件 / crab_to_pose / 底盘桥）。
+    crab_dir_snap_tol_deg: 1.5
+    # x 残差死区（米）：|ex|<本值时按 0 处理（指令成纯侧移）。
+    #   方向锥 [0°,+90°] 内没有负 Vx ⇒ 纯侧移**无法**修正 -x 残差。
+    #   起步抹胎会留下几毫米 -x，方向随之从 90° 向 91° 爬，
+    #   越过吸附容差就整段中止（实测 90.06→91.06→91.50 中止，
+    #   只走了 0.097/0.30 m）。死区让它按纯侧移走完。
+    #   0.015 m 远小于 pos_tol 0.05 m，不影响到位判定。
+    steer_x_deadband: 0.015
+    # ★ 运行中的实时障碍检查必须用局部代价图 ★
+    #   实测 /global_costmap/costmap 发布间隔中位/最大都是 2000 ms，
+    #   而 costmap_stale_sec=3.0 ⇒ 余量只 1 s，丢一帧就变 4 s，
+    #   会误报"代价图已 3 秒未更新"并中止横移。
+    #   实测 2026-10-28 position_3→4：已横移 0.533/0.736 m 后被此误报中止。
+    #   /local_costmap/costmap 实测间隔稳定 600 ms，且含实时障碍层，
+    #   本来就比静态为主的全局图更适合"运行中看前方有没有人"。
+    #   全段预检仍用 costmap_topic（全局，覆盖范围大）。
+    run_costmap_topic: /local_costmap/costmap
+    # ★ 内层停止容差必须严格小于外层验收容差 ★
+    #   外层（multimode_leg_executor.position_tolerance）是 0.03 m。
+    #   旧值曾用代码默认 0.05 m，与外层相等 ⇒ 执行器必然停在"刚好踩线"
+    #   的位置，被外层判失败。现在内层取 0.015 m（外层的一半），
+    #   留 15 mm 余量。这不是放宽验收，是把内层目标收紧。
+    #   声明已上移到本段开头（唯一一处），此处不再重复声明。
+
+    footprint: "[ [-0.365, -0.25], [-0.365, 0.25], [0.365, 0.25], [0.365, -0.25] ]"
+    footprint_padding: 0.01
+
+multimode_leg_executor:
+  ros__parameters:
+    frame_id: map
+    robot_base_frame: base_footprint
+    costmap_topic: /global_costmap/costmap
+    stop_topic: /cmd_vel
+    # ★ 2026-10-29：自研 Spin 的独立速度入口（必须与桥 cmd_vel_spin_topic 同值）★
+    #   旋转指令与旋转的停车帧都走这条，不再借用 /cmd_vel，
+    #   因此不会被 velocity_smoother 的平滑零速顶掉。
+    spin_cmd_topic: /cmd_vel_spin
+    chassis_state_topic: /chassis/motion_state
+    odom_topic: /odom_wheel
+    planner_id: HybridPlanner
+
+    dry_run: false           # false = 真实执行（调试时设 true：只评估、不发速度）
+    allow_crab: true         # 横移参与决策（仍需底盘 enable_crab_mode=true）
+    require_crab_available: true
+
+    # ============================================================
+    # 受限近距离分支（2026-10-28）
+    # ------------------------------------------------------------
+    # true 时本协调器只服务航点导航的近距离分流：
+    #   |Δyaw| <= yaw_tolerance_deg ⇒ B：保持出发朝向直接平移到目标
+    #   |Δyaw| >  yaw_tolerance_deg ⇒ C：先转到 task_yaw，再保持该朝向平移
+    #   位置已到、只需转向时仍生成 R
+    # 不生成阿克曼 / 多段横移 / 中途朝向 / 旋转区搜索。
+    # ⇒ 近距段的可行性只取决于「旋转扫掠 + 平移扫掠 + 底盘能力」，
+    #   与阿克曼规划器是否可用完全解耦。
+    # 需要完整的全候选评估（人工调 /execute_leg）时设 false。
+    # ============================================================
+    near_branch_only: true
+
+    ack_speed: 0.15
+    crab_speed: 0.05
+    rotate_speed: 0.20
+    # ★ 原地旋转由本工程自己闭环执行，不用 nav2 /spin ★
+    #   nav2 Spin 的碰撞判据是「车体每个采样点离障碍 > inscribed_radius」；
+    #   本车 footprint 0.73×0.50 ⇒ inscribed=0.25，角点半径 0.442
+    #   ⇒ 要求 0.442+0.25 = 0.69 m 净空才能原地转。
+    #   而物理上只需车角不碰障碍（0.442 m）。多行通道里常见 0.50 m 净空，
+    #   于是 nav2 报 "Collision Ahead - Exiting Spin" 直接 ABORT
+    #   （实测 2026-10-28：0x04 只转了 27.3° 就退出，179° 掉头做不完）。
+    #   本实现与候选校验**同一函数、同一判据**（sweepRotation + 真实障碍
+    #   + 已含 padding 的 footprint），保证「校验通过 ⇒ 执行也通过」。
+    #   需要切回 nav2 行为做对照时把 use_nav2_spin 设 true。
+    use_nav2_spin: false
+    # 旋转停止容差（度）。到位后停发指令，桥自动回 0x01。
+    rotate_stop_tol_deg: 2.0
+    # 角速度：桥的 spin 意图要求 |wz| >= spin_wz_enter(0.05)，
+    # 桥的硬限幅 max_spin_angular_vel=0.20 ⇒ 取 0.065~0.14 之间。
+    rotate_min_rate: 0.065
+    rotate_max_rate: 0.14
+    rotate_accel: 0.12
+    rotate_timeout_pad_sec: 25.0
+    # ★ 2026-10-29：旋转期间的实时复检周期（秒）★
+    #   旋转可达 20 s 以上，只在开始前扫一次等于对中途进入的人/物失明。
+    #   每 0.2 s 重做一次"代价图新鲜度 + TF + 整车体旋转扫掠"；
+    #   0.2 s @ 0.14 rad/s ≈ 1.6°，小于任何可用安全余量。
+    spin_recheck_sec: 0.2
+    # ★ 2026-10-29：模式交接预算（秒）★
+    #   等"0x04 确认"与等"回 0x01 + 释放执行权"的上限。
+    #   桥一次完整切换最坏 ≈ 400(停稳) + 250(静默) + 1500(确认) = 2.2 s，
+    #   取 8 s 留余量；超时一律判失败，绝不再保留 SUCCESS。
+    mode_handoff_budget_sec: 8.0
+    mode_switch_time: 1.0
+    switch_penalty: 2.0
+    # ★ 2026-12-02：最终验收 3cm（与航点任务层统一）
+    position_tolerance: 0.03
+    # ★ 2026-10-29：运行中 TF 过期就停车（不靠扩大容差掩盖）★
+    #   现场 15:24 EKF 报 `Failed to meet update rate! Took 1.698s`
+    #   （最长 8.109 s），下游 RotationShim 反复
+    #   "Failed to transform pose to base frame"，航向永不收敛。
+    #   旧实现用 TimePointZero 取到的是“最新的旧值”，位姿停了 3 秒
+    #   依旧当成有效值闭环 ⇒ 表现成“中间像迷路”。
+    #   现在两段分开卡，任一超限就拒绝位姿（调用方随即停车）：
+    #     tf_stale_stop_sec  = 1.0  odom_combined->base_footprint（EKF 30 Hz）
+    #     loc_stale_stop_sec = 5.0  map->odom_combined 的龄期后备
+    #
+    #   ★ AMCL 的时间戳天生超前，龄期判不准 ★
+    #     nav2_amcl 用 `scan_stamp + transform_tolerance(本机 1.0 s)` 作为
+    #     TF 时间戳，正常工作时龄期 ≈ −0.9 s（负值）。所以“龄期小/为负”
+    #     完全不能证明它在更新，loc_stale_stop_sec 只能当很宽的后备。
+    #     真正的主判据是 **时间戳是否还在推进**：
+    #       tf_stall_detect_sec  = 1.0  EKF 段（30 Hz，1 s = 30 帧没来）
+    #       loc_stall_detect_sec = 1.2  AMCL 段（实测静止时仍 ~10 Hz）
+    #     判定顺序：回退 → 冻结 → 龄期超限，原因分别写明，便于现场归因。
+    #     注意 stall 抓的是“完全不变”，不是“慢”：1 Hz 也不会误报。
+    tf_stale_stop_sec: 1.0
+    loc_stale_stop_sec: 5.0
+    tf_stall_detect_sec: 1.0
+    loc_stall_detect_sec: 1.2
+    odom_frame: odom_combined
+    robot_base_frame: base_footprint
+    # 旋转被拒时落盘现场（位姿 + 代价图快照 + 两段 TF 龄期 + 出事点）。
+    # 配合 tools/replay_rotation_rejection.py 离线重放，
+    # 避免“看一行 reason 就断定挪 10 cm 能过”。置空字符串则不存。
+    rotation_forensics_dir: /tmp/manda_rot
+    # ★ 2026-12-02：最终朝向验收 3°（与航点任务层统一）
+    yaw_tolerance_deg: 3.0
+    # ★ 2026-10-29：与任务层同源的"朝向基本相同"阈值（度）★
+    #   任务层 near_crab_yaw_tol_deg（launch 可改）决定"选 B 还是选 C"，
+    #   本节点必须用同一个值，否则会出现
+    #   "任务层按 5° 选 B（保持朝向直移）、协调器按自己的 3° 执行 C（先转后移）"。
+    #   waypoint_navigator.launch.py 已把 near_crab_yaw_tol_deg 同时下发两层。
+    yaw_skip_deg: 3.0
+    # ★ 2026-10-29：蟹形"四轮到位后起步"的透传开关 ★
+    #   链路：本参数 → CrabToPose.Goal.require_wheel_ready
+    #         → (crab_to_pose 取 yaml||goal) → RequestMotionMode → 桥。
+    #   ⚠ 本车 VCU 是【先驱动后转向】实测结论，保持 false。
+    #     打开前必须先确认 crabs_require_wheel_ready 在反向斜移下也能判定到位
+    #     （桥已改为"轮角 + 轮速方向"联合判定）。
+    require_wheel_ready: false
+    # ★ 2026-12-02：删除“末段阿克曼时放宽外层验收”的旧口径 ★
+    #   最终验收只有 XY≤3cm / |yaw|≤3° 一套；远距导航若停在 5cm，
+    #   由航点任务层在 Nav2 目标结束后用有限次安全蟹行微调。
+    #   因此不再声明 nav_goal_xy_tolerance / nav_goal_yaw_tolerance_deg。
+    min_margin: 0.02
+    mid_yaw_step_deg: 45.0
+
+    # ============================================================
+    # 曲率：三个参数职责严格分开（2026-10-27 修正）
+    # ------------------------------------------------------------
+    # ⚠ 已删除 ack_curvature_gate_factor=0.90：
+    #   它把可行门限降到 0.50×0.90=0.45 m，**低于物理极限**，
+    #   属于"放宽物理约束让候选获胜"，是错的。
+    #
+    # ① min_turning_radius —— 物理硬约束（不可放宽）
+    #    必须与底盘桥 native_min_turning_radius、MPPI min_turning_r、
+    #    Smac minimum_turning_radius 四处一致（本车均为 0.50 m）。
+    #    真正的强制点在【规划器】：Smac Hybrid(DUBIN) 构造上只生成
+    #    R>=R_min 的路径。协调器启动后会**读取规划器运行参数**校验一致性，
+    #    若规划器 R_min < 物理 R_min 则拒绝所有阿克曼候选并报错。
+    # ② curvature_est_tolerance_m —— 数值估计容差（绝对量，米）
+    #    三点外接圆估计离散路点的曲率必然有量化误差。
+    #    它表示"承认估计有多少不确定度"，**不是安全余量**。
+    #    默认 0.02 m；路点步长变大时要相应调大。
+    # ③ curvature_comfort_factor —— 舒适评分系数（不影响可行性）
+    #    R >= R_min×1.15 的路径更可靠，排序时得分更高。
+    # ============================================================
+    min_turning_radius: 0.50
+    curvature_est_tolerance_m: 0.02
+    curvature_comfort_factor: 1.15
+
+    # ---- 阿克曼执行途中的进展监督（2026-10-27 重做）----
+    # ★ 旧判定是"到目标直线距离"，绕障必然误判 ★
+    #   oscillating = travelled > max(0.5, 3.0*max(0.0, best_remaining - rem))
+    #   绕障时 rem 先增大 ⇒ 右侧退化成常数 0.5 ⇒ 走过 0.5 m 就停车。
+    #   正常绕鱼塘、绕设备都会被当成振荡。
+    # 现在以【沿执行路径的弧长进度】为主信号（leg_supervisor.hpp）：
+    #   · 绕障：弧长继续增长 ⇒ 不算卡住
+    #   · 原地来回：弧长不涨、位移照涨 ⇒ 判 jitter
+    #   · 路径被重规划：path_version 变化 ⇒ 重置基准，不因路变长误判
+    #   · 旋转阶段：弧长天然不变，不按位移判，交给时间上限
+    nav_no_progress_sec: 8.0      # 弧长无进展容忍时间
+    nav_progress_eps_m: 0.08      # 弧长刷新阈值
+    nav_jitter_min_travel_m: 1.0  # 判抖动所需的最小"无进展位移"
+    nav_off_path_grace_sec: 4.0   # 短暂偏离路径的宽限（避让）
+    nav_off_path_lateral_m: 0.60  # 横向偏离多远算"不在路径上"
+    nav_backtrack_tol_m: 0.30     # 允许的弧长回退量
+    nav_jitter_time_factor: 0.5   # 抖动只用一半容忍时间就停车
+    max_redesign: 2
+
+    # ---- 失败方案记忆（替代旧的 bool forbid_ackermann）----
+    # ★ 旧做法：一次卡住 ⇒ 整个阿克曼模式从首动作剔除 ★
+    #   换目标、补图、车被挪位之后都还禁，过界了。
+    # 现在只禁"同一目标 + 同一起点区域 + 同一失败类别"，有冷却与过期，
+    # 代价图一变就全清。
+    failure_goal_tol_m: 0.10      # 目标相距在此以内算"同一个目标"
+    failure_start_tol_m: 0.15     # 起点挪出此范围即视为"约束变了"
+    failure_cooldown_sec: 20.0    # 首次失败冷却
+    failure_cooldown_growth: 2.0  # 重复失败的退避系数
+    failure_max_cooldown_sec: 120.0
+    failure_ttl_sec: 300.0        # 记录存活时间，过期自动重新评估
+
+    # Nav2 实际执行路径（planner_server 的 publish_plan）。
+    # 拿不到时退化为"起点-目标直线"参考，并明确打降级日志。
+    plan_topic: "/plan"
+
+    # ★ 蟹形轮角 ≠ 阿克曼 max_steer_angle ★
+    #   复核第 2 条：V1.24 协议写明 0x02 斜移模式四轮转角范围 ±90°。
+    #   旧代码把 max_steer_angle=45°（阿克曼前轮转角，决定 R=L/tanδ）
+    #   当成蟹形上限，导致“需 68.3° ⇒ 不可行”的错误结论。
+    #   能力分三层：协议声明 / 实车实测 / 是否允许未验证起步。
+    crab_allow_reverse_vx: true   # ← 必须等于桥的 crab_allow_reverse_vx
+    crab_protocol_dir_deg: 90.0    # 协议 V1.24：0x02 四轮转角 ±90°
+    # 实车能力：四轮可同时转 90°（用户现场确认，非工具实测）
+    # 与 crab_to_pose / 底盘桥必须同值，否则闸门判 CONFLICT。
+    crab_dir_verified_deg: 90.0
+    crab_allow_unverified_start: false  # 未标定时是否仍按协议值放行；false ⇒ 不放开横移
+    crab_dir_snap_tol_deg: 1.5         # 与 crab_to_pose / 底盘桥同值
+    crab_build_margin_deg: 5.0
+    # 到位朝向偏差的代价（秒）。设大 ⇒ 只有“转不过去”时才选保朝向候选
+    yaw_deviation_penalty: 6.0
+
+    # ---- 旋转调整区搜索（“蟹行→旋转→蟹行”候选，复核第 4 条）----
+    # 只有“没有候选能同时满足位置与朝向”时才扫描；
+    # 调整区由地图搜索得到，不固定航点、不固定 180°。
+    zone_search_margin_m: 1.5    # 起点-目标包围盒外扩
+    zone_grid_step_m: 0.15       # 扫描步长
+    zone_max_candidates: 4       # 最多保留几个（按总横移距离排序）
+    # ★ 是否允许"只转实际所需角度"（2026-10-27 复核第 1 条）★
+    #   true （默认）= 整圈不通过时继续检查 start.yaw→task_yaw 的实际区间，
+    #                  短向/长向各试一次，任一通过即可用。
+    #   false        = 旧行为（必须整圈无碰），仅用于对照。
+    #   为什么必须为 true：横移不改变朝向，到调整区时朝向就是出发朝向，
+    #   离开去目标时必须是 task_yaw，所以真正需要的只有那一段。
+    #   一个 1.2 m 走廊里整车转满一圈要 0.91 m 直径；若一侧有 0.3 m 凸起，
+    #   整圈必失败，而"转 177°"完全没问题 —— 强制整圈会白丢方案。
+    zone_allow_partial_rotation: true
+    # 能力核对要查询的节点名（一般不用改）
+    chassis_node_name: "/chassis_bridge_node"
+    crab_node_name: "/crab_to_pose"
+
+    # ============================================================
+    # 近距离优先蟹行（2026-10-27 复核第 1 条 + 第 5 条）
+    # ------------------------------------------------------------
+    # 为什么需要显式策略，而不是只调评分：
+    #   评分回答的是"哪个更便宜"，表达不了"近距离就该用横移"这个意图。
+    #   实测（test_crab_preference）：0.8 m 段里阿克曼 score=4.17、
+    #   横移 score=23.50（贵 5.6 倍），纯评分必然选阿克曼。
+    #   所以这里用 policy_rank 做硬优先级，排序时**先看它再看 score**。
+    #
+    # 第 5 条把策略拆成两支，用 |Δyaw| 与 yaw_skip_deg（默认 3°）分界：
+    #
+    #   支1 keep_start（|Δyaw| <= yaw_skip_deg）
+    #     ① 距离 <= crab_preferred_max_dist_m
+    #     ② 任务朝向基本相同
+    #     ③ 存在【可行】的"移动期间保持车身朝向"候选
+    #     ④ 蟹形能力本次可用
+    #     ⇒ 直接把该候选排到最前：横移/斜移到位，移动中车头不变。
+    #     典型序列：B [crab@出发朝向]（同朝向时无末端旋转）
+    #
+    #   支2 rotate_first（|Δyaw| > yaw_skip_deg）
+    #     ① 距离 <= crab_preferred_max_dist_m
+    #     ② 任务朝向不同，且需要的旋转角由 |Δyaw| 现算
+    #     ③ 存在【可行】的"先转到任务朝向、再保持该朝向平移"候选
+    #     ④ 蟹形能力本次可用
+    #     ⇒ 直接把该候选排到最前：先原地转到 task_yaw、停稳，再横移到位。
+    #     典型序列：C [rot=task_yaw][crab@task_yaw]
+    #
+    #   ⚠ 旋转角不固定 180°、不绑定某两个航点：
+    #     它取 angleDiffDeg(task_yaw, start.yaw)，该多少转多少。
+    #
+    #   ⚠ 为什么必须分两支：
+    #     旧实现只认 keeps_yaw_while_moving，而它的判据"所有 TRANSLATE 的
+    #     yaw == start.yaw"把朝向**绑死在出发朝向**上，于是 C 永远拿不到
+    #     policy_rank=0 —— 近点策略对它结构性失明。
+    #     实测 WP3→WP4（dist 0.713 m，Δyaw 179.8°）：
+    #       先蟹行后转（B）需 phi=-99.21° ⇒ 超 ±90° 锥 9.21°，必须 Vx<0；
+    #       先转后蟹（C）需 phi=+80.55° ⇒ 在锥内，且不需要 Vx<0。
+    #     ⇒ 在 crab_allow_reverse_vx=false 的现场配置下**只有 C 能过方向锥**，
+    #       旧策略却看不见它。
+    #
+    # 距离 > 阈值、或对应分支没有可行候选、或蟹形不可用
+    #   ⇒ 全部 policy_rank 归 0，退回纯评分（与旧的"现有运动策略"完全一致）。
+    # 满足近点条件时**直接优先采用蟹行方案**，不是"先试阿克曼、失败再切"。
+    # 原有碰撞检查、停稳确认、最终位置/朝向验收全部保留不变。
+    #
+    # 1.0 m 只是**测试起点**，等实车标定后按实际表现调整。
+    # 设 0 或负数 = 关闭该策略。
+    crab_preferred_max_dist_m: 1.0
+
+    footprint_padding: 0.01
+    sweep_sample_step: 0.02
+    rotation_sweep_step_deg: 3.0
+    treat_unknown_as_blocked: true
+    costmap_stale_sec: 3.0
+    plan_timeout_sec: 8.0
+    action_timeout_sec: 180.0
+    stop_settle_sec: 0.8
+    yaw_retry_limit: 2
+    footprint: "[ [-0.365, -0.25], [-0.365, 0.25], [0.365, 0.25], [0.365, -0.25] ]"

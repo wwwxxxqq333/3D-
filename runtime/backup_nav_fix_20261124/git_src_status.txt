@@ -1,0 +1,163 @@
+On branch main
+Your branch is ahead of 'origin/main' by 4 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   "ROS2-V5.0(humble)\345\270\270\347\224\250\346\214\207\344\273\244.txt"
+	deleted:    fast_lio/COLCON_IGNORE
+	modified:   fast_lio/rviz/fastlio.rviz
+	modified:   fast_lio/src/laserMapping.cpp
+	deleted:    livox_ros_driver2/COLCON_IGNORE
+	modified:   manda_bringup/CMakeLists.txt
+	modified:   manda_bringup/config/manda.env
+	modified:   manda_bringup/launch/reset_origin.launch.py
+	modified:   manda_bringup/rviz/manda_nav.rviz
+	modified:   manda_bringup/scripts/install_systemd.sh
+	modified:   manda_bringup/scripts/manda-localization.sh
+	modified:   manda_bringup/scripts/manda.py
+	modified:   manda_bringup/scripts/manda_modes.py
+	modified:   manda_bringup/scripts/wait_ready.py
+	modified:   manda_bringup/systemd/manda-localization.service
+	deleted:    manda_description/CMakeLists.txt
+	deleted:    manda_description/LICENSE
+	deleted:    manda_description/action/SideManoeuvre.action
+	deleted:    manda_description/config/display.rviz
+	deleted:    manda_description/config/ekf.yaml
+	deleted:    manda_description/config/manda_omni.yaml
+	deleted:    manda_description/config/mapper_params_online_async.yaml
+	deleted:    manda_description/config/nav2_manda_2d.yaml
+	deleted:    manda_description/config/nav2_manda_3d.yaml
+	deleted:    manda_description/config/nav2_swerve.yaml
+	deleted:    manda_description/launch/bringup_all.launch.py
+	deleted:    manda_description/launch/bringup_navigation.launch.py
+	deleted:    manda_description/launch/display_robot.launch.py
+	deleted:    manda_description/launch/manda_nav2.launch.py
+	deleted:    manda_description/launch/manda_slam_toolbox.launch.py
+	deleted:    manda_description/launch/nav2_launch.py
+	deleted:    manda_description/launch/robot_core.launch.py
+	deleted:    manda_description/package.xml
+	deleted:    manda_description/scripts/feeder_manager.py
+	deleted:    manda_description/scripts/imu_converter.py
+	deleted:    manda_description/scripts/lslidar_motor_start.sh
+	deleted:    manda_description/scripts/omni_docking.py
+	deleted:    manda_description/scripts/save_map.py
+	deleted:    manda_description/scripts/side_manoeuvre_action_server.py
+	deleted:    manda_description/scripts/side_manoeuvre_server.py
+	deleted:    manda_description/scripts/test_all_wheels.py
+	deleted:    manda_description/urdf/fwids_vehicle.urdf
+	deleted:    manda_description/urdf/fwids_vehicle.xacro
+	modified:   navigation2-humble/nav2_bringup/rviz/nav2_default_view.rviz
+	modified:   navigation2-humble/nav2_bringup/rviz/nav2_namespaced_view.rviz
+	modified:   turn_on_wheeltec_robot_01/CMakeLists.txt
+	modified:   turn_on_wheeltec_robot_01/config/ekf.yaml
+	modified:   turn_on_wheeltec_robot_01/config/manda_param.yaml
+	modified:   turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/manda_can_bridge.h
+	modified:   turn_on_wheeltec_robot_01/package.xml
+	modified:   turn_on_wheeltec_robot_01/src/main.cpp
+	modified:   turn_on_wheeltec_robot_01/src/manda_can_bridge.cpp
+	modified:   waypoint_action_publisher/CMakeLists.txt
+	modified:   waypoint_action_publisher/launch/waypoint_navigator.launch.py
+	modified:   waypoint_action_publisher/launch/waypoint_recorder.launch.py
+	modified:   waypoint_action_publisher/package.xml
+	modified:   waypoint_action_publisher/src/json_nav_action_publisher.cpp
+	modified:   waypoint_action_publisher/src/position_recorder.cpp
+	modified:   waypoint_action_publisher/waypoints/current_position.json
+	modified:   wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
+	modified:   wheeltec_robot_nav2/behavior_trees/navigate_forward_backup.xml
+	modified:   wheeltec_robot_nav2/behavior_trees/navigate_through_poses_ackermann.xml
+	modified:   wheeltec_robot_nav2/launch/robot_base.launch.py
+	modified:   wheeltec_robot_nav2/launch/save_map.launch.py
+	modified:   wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+	modified:   wheeltec_robot_nav2/map/WHEELTEC.pgm
+	modified:   wheeltec_robot_nav2/map/WHEELTEC.yaml
+	modified:   wheeltec_robot_nav2/param/wheeltec_params/param_manda.yaml
+	modified:   wheeltec_robot_nav2/rviz/wheeltec.rviz
+	modified:   wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
+	modified:   wheeltec_robot_slam/wheeltec_slam_toolbox/launch/online_async_launch.py
+	modified:   wheeltec_rviz2/rviz/wheeltec.rviz
+	modified:   wit_ros2_imu/launch/rviz_and_imu.launch.py
+	modified:   wit_ros2_imu/launch/wit_imu.launch.py
+	modified:   wit_ros2_imu/wit_ros2_imu/wit_ros2_imu.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	fast_lio/COLCON_IGNORE.bak_20261111
+	livox_ros_driver2/COLCON_IGNORE.bak_20261111
+	manda_3d_perception/
+	manda_bringup/CMakeLists.txt.bak_20261111_160000
+	manda_bringup/launch/full_task.launch.py
+	manda_bringup/launch/view_mapping.launch.py
+	manda_bringup/rviz/manda_mapping.rviz
+	manda_bringup/scripts/airymap_group.py
+	manda_bringup/scripts/manda-localization.sh.bak_20261111_160000
+	manda_bringup/scripts/manda.py.bak_20261111_150000
+	manda_bringup/scripts/manda.py.bak_20261111_170000
+	manda_bringup/scripts/manda_3d_gate.py
+	manda_bringup/scripts/manda_3d_gate.py.bak_20261111_170000
+	manda_bringup/scripts/manda_modes.py.bak_20261111_150000
+	manda_bringup/scripts/manda_modes.py.bak_20261111_160000
+	manda_bringup/scripts/manda_modes.py.bak_20261111_170000
+	manda_bringup/scripts/nav_bringup_gate.py
+	manda_bringup/scripts/nav_bringup_gate.py.bak_20261111_170000
+	manda_bringup/scripts/wait_nav_services_gone.py
+	manda_bringup/scripts/wait_ready.py.bak_20261111_160000
+	manda_bringup/systemd/can0-activate.service
+	manda_bringup/systemd/manda-localization-watchdog.service
+	manda_collision_check/
+	manda_controller_plugins/
+	manda_motion_interfaces/
+	manda_multimode_navigation/
+	readme.1.md
+	readme.1.md.bak_20261113_151021
+	turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/bridge_guard.h
+	turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/manda_can_bridge.h.bak_20261117_1812
+	turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/motion_policy.h
+	turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/motion_policy.h.bak_20261117_1812
+	turn_on_wheeltec_robot_01/scripts/
+	turn_on_wheeltec_robot_01/src/manda_can_bridge.cpp.bak_20261117_1812
+	turn_on_wheeltec_robot_01/test/
+	waypoint_action_publisher/include/
+	waypoint_action_publisher/scripts/
+	waypoint_action_publisher/src/build/
+	waypoint_action_publisher/src/install/
+	waypoint_action_publisher/src/log/
+	waypoint_action_publisher/test/
+	waypoint_action_publisher/waypoints/backups/current_position_10pt_20261026-1830.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261027-155638.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261027-155712.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261027-155745.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261027-155906.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261029-174000.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261029-174100.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261029-174142.json
+	waypoint_action_publisher/waypoints/backups/current_position_20261029-174203.json
+	waypoint_action_publisher/waypoints/backups/current_position_empty_20261101-122900.json
+	waypoint_action_publisher/waypoints/backups/door_test_10pt_20261026-1830.json
+	waypoint_action_publisher/waypoints/backups/door_test_testonly_20261026.json
+	wheeltec_robot_nav2/launch/robot_base.launch.py.bak_20261111_150000
+	wheeltec_robot_nav2/launch/robot_base.launch.py.bak_20261111_170000
+	wheeltec_robot_nav2/launch/robot_base.launch.py.commit_20261111_150000
+	wheeltec_robot_nav2/launch/save_map.launch.py.bak_20261111_170000
+	wheeltec_robot_nav2/launch/save_map.launch.py.bak_20261117_1600
+	wheeltec_robot_nav2/launch/slam_mapping.launch.py.bak_20261111_170000
+	wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py.bak_20261111_160000
+	wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py.bak_20261111_170000
+	wheeltec_robot_nav2/map/WHEELTEC.airytest.meta.json
+	wheeltec_robot_nav2/map/WHEELTEC.airytest.pcd
+	wheeltec_robot_nav2/map/WHEELTEC.airytest.pgm
+	wheeltec_robot_nav2/map/WHEELTEC.airytest.yaml
+	wheeltec_robot_nav2/map/WHEELTEC.airytest_free.meta.json
+	wheeltec_robot_nav2/map/WHEELTEC.airytest_free.pcd
+	wheeltec_robot_nav2/map/WHEELTEC.airytest_free.pgm
+	wheeltec_robot_nav2/map/WHEELTEC.airytest_free.yaml
+	wheeltec_robot_nav2/map/WHEELTEC.bagstatic.meta.json
+	wheeltec_robot_nav2/map/WHEELTEC.bagstatic.pgm
+	wheeltec_robot_nav2/map/WHEELTEC.bagstatic.voxels.npz
+	wheeltec_robot_nav2/map/WHEELTEC.bagstatic.yaml
+	wheeltec_robot_nav2/param/wheeltec_params/param_manda.yaml.bak_20261111_150000
+	wheeltec_robot_nav2/param/wheeltec_params/param_manda.yaml.bak_20261111_170000
+	wit_ros2_imu/launch/wit_imu.launch.py.bak_20261113_132449
+
+no changes added to commit (use "git add" and/or "git commit -a")

@@ -1,0 +1,28 @@
+第 1 步：重启建图（必须，参数才生效）
+在你跑建图的终端按 Ctrl+C，然后重新执行：
+source /opt/ros/humble/setup.bash
+source /nvme/sunrise/manda_cpy/install/setup.bash
+export ROS_DOMAIN_ID=42
+
+ros2 run manda_bringup manda map start --3d
+第 1 步：结束建图
+
+source /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/manda-env.sh
+ros2 run manda_bringup manda map stop
+
+第 2 步：确认 bag 已封口（这一步别跳）
+ls -l /nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-155859_bag/
+
+
+第 3 步：保存
+
+ros2 run manda_bringup manda map save --3d --name mymap_20261113
+
+rviz2
+
+# 机器人上，新开终端
+source /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/manda-env.sh
+
+ros2 run manda_bringup manda map save --3d --name mymap_20261113
+ros2 run manda_bringup manda map stop
+ros2 run manda_bringup manda map list

@@ -1,0 +1,21 @@
+# 查询规划器**当前**使用的三维足迹碰撞模型
+#
+# 用途：让运行期轨迹校验与规划器使用**同一套**碰撞判定，
+#       避免"离线检查很完整、导航节点没有检查"，也避免用
+#       /grid_map/occupancy_inflate（被 vis_height 裁剪过）冒充完整碰撞体。
+#
+# 语义与 GridMap::getInflateOccupancy 完全一致：
+#   1 = 碰撞，0 = 自由，-1 = 超出地图或足迹越界（保守视为不可通行）
+
+geometry_msgs/Point position        # 车体参考点（世界系）
+float64 yaw                         # 车体航向（rad）
+---
+int32 occupancy                     # 1 / 0 / -1
+bool hit_voxel_valid                # occupancy==1 时有效
+geometry_msgs/Point hit_voxel_world # 命中的体素中心（世界系）
+string model                        # "footprint-volume" 或 "legacy-double-cylinder"
+float64 footprint_length
+float64 footprint_width
+float64 footprint_margin
+float64 z_offset_min                # 相对参考点的查询 z 下界
+float64 z_offset_max                # 相对参考点的查询 z 上界

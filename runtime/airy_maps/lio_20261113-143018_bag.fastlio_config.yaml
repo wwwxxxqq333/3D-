@@ -1,0 +1,91 @@
+# ============================================================================
+# FAST-LIO2 + RoboSense Airy 配置（manda，2026-11-11）
+# ----------------------------------------------------------------------------
+# 关键点：
+#   · lid_topic 用 airy_to_lio 的输出（time=相对秒, float32）
+#   · timestamp_unit: 0 (秒) —— 与 airy_to_lio 输出严格一致。
+#     若误设 2(微秒) 会把 0.1 s 当成 0.1 us，去畸变彻底失效且**不报错**。
+#   · imu_topic 用原独立 IMU，不用雷达内置 IMU
+#   · scan_line: 96（Airy 96 线，不是模板里的 32）
+#   · blind: 0.2（Airy 盲区 0.1 m + 余量，不是模板里的 2.0）
+#
+# ⚠ 外参 extrinsic_T / extrinsic_R 当前为 **URDF 名义值，未实测**：
+#   base_link→rslidar (0.262, 0, 0.3716) rpy 0
+#   base_link→imu_link (0.18515, 0, 0.3716) rpy 0
+#   ⇒ T_L_I = p_lidar - p_imu = [0.07685, 0, 0]（雷达在 IMU 前方 7.685 cm）
+#   来源标注 extrinsic_status=urdf_nominal_not_measured。
+#   名义值只能消除「雷达原点当 IMU 原点」的 7.7 cm 系统误差；
+#   安装公差、IMU 芯片与 imu_link 原点的差异仍未标定。
+#   在实测之前，地图组必须保持 navigation_ready=false。
+# ============================================================================
+/**:
+  ros__parameters:
+    # --- 通用 ---
+    feature_extract_enable: false
+    point_filter_num: 2          # 86400 点/帧，降采样保实时（实车需再评估）
+    max_iteration: 3
+    filter_size_surf: 0.2
+    filter_size_map: 0.4
+    cube_side_length: 1000.0
+    runtime_pos_log_enable: false
+
+    common:
+      # ★ 2026-11-13 核过：点云源就是雷达本身 /rslidar_points，
+      #   airy_to_lio 只把 timestamp(float64) 换成 time(float32 相对秒)，
+      #   x/y/z/intensity/ring 原样保留，不做空间变换、不丢点。
+      #   不能直接写 /rslidar_points：
+      #   · rslidar_sdk 编译期 POINT_TYPE=XYZIRT，发布字段是
+      #     x y z intensity ring timestamp(FLOAT64)
+      #   · FAST-LIO velodyne_handler 的点结构是
+      #     (x,y,z,intensity,time(float32),ring)（src/fast_lio/src/preprocess.h）
+      #   直连会丢 time 字段 ⇒ given_offset_time=false，
+      #   退化成按 yaw 推算时间，固态雷达上会让去畸变失真且不报错。
+      lid_topic: "/airy_points_for_lio"
+      imu_topic: "/imu/data_raw"
+      time_sync_en: false        # 雷达与 IMU 都用主机时钟后无需软件对时
+      time_offset_lidar_to_imu: 0.0   # TODO_MEASURE（未标定）
+
+    preprocess:
+      lidar_type: 2              # 2 = velodyne_handler（需 float32 'time'）
+      scan_line: 96
+      scan_rate: 10
+      timestamp_unit: 0          # ★ 秒
+      blind: 0.2
+
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 30.0
+      extrinsic_est_en: false
+      # ---- L→I：雷达系下的点转到 IMU 系 ----
+      # 定义见 src/fast_lio/src/laserMapping.cpp:173
+      #   p_global = rot * (offset_R_L_I * p_body + offset_T_L_I) + pos
+      # 当前值 = URDF 名义差值，**不是标定值**（extrinsic_status 见下）
+      extrinsic_T: [0.07685, 0.0, 0.0]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]
+      # measured / urdf_nominal_not_measured
+      extrinsic_status: urdf_nominal_not_measured
+
+    publish:
+      path_en: false
+      scan_publish_en: true
+      dense_publish_en: true
+      scan_bodyframe_pub_en: true
+      # ★ 必须为 true，否则 pcl_wait_pub 永远为空：
+      #   FAST-LIO 只在 publish_map() 里累积 pcl_wait_pub，
+      #   而 publish_map 只由 map_publish_callback() 在 map_pub_en 为真时调用。
+      #   实测后果（2026-11-11）：/map_save 服务报
+      #     [pcl::PCDWriter::writeBinary] Input point cloud has no data!
+      #   进程直接 abort —— 三维地图根本存不出来。
+      map_en: true
+      # 地图发布周期（毫秒）。10 s 一次，足以让 3D 地图逐步累积又不刷爆带宽。
+      map_period_ms: 10000
+
+    pcd_save:
+      pcd_save_en: true
+      interval: -1               # 全部帧存成一个 pcd（退出时写盘）

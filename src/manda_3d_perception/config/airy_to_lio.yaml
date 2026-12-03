@@ -1,0 +1,48 @@
+# airy_to_lio 参数（阶段1 实测基线，2026-11-11）
+#
+# 输入来自 rslidar_sdk（RSAIRY），实测：
+#   /rslidar_points  frame_id=rslidar  point_step=26
+#   fields = x,y,z,intensity(F32), ring(U16), timestamp(F64 逐点绝对时间)
+#   96 线, 10 Hz, 每帧 86400 点（约 9.5% 为 x=y=z=0 的无效点）
+#   header.stamp 使用帧末点时间（驱动 ts_first_point=0），
+#   逐点 timestamp 字段仍保留每个点的原始时间
+#
+airy_to_lio:
+  ros__parameters:
+    input_topic: "/rslidar_points"
+    output_topic: "/airy_points_for_lio"
+
+    # 时间字段：auto 会依次探测 timestamp / time / t
+    time_field: "auto"
+
+    # header.stamp 取值：
+    #   lidar = 与 t0 一致（雷达时间基，本阶段实测采用）
+    #   host  = 用主机 now()（雷达时钟与 IMU 对齐时使用，需方案批准）
+    stamp_mode: "lidar"
+
+    # 留空 = 保持原 frame_id（本阶段要求：不改名伪装空间变换）
+    frame_id_override: ""
+
+    # 帧内时间跨度上限；实测 0.0999 s，留 5 倍余量
+    max_span_sec: 0.5
+
+    # 单调性检查与容差
+    #   实测：每 10 帧中有 1 帧（height=860，带 32° 缺口）在 ring 95->0
+    #   交界处出现 1 处约 97 us 的逆序，属固件正常现象。
+    #   容差 500 us 可放行该现象；真正的乱序（>0.5 ms）仍会被拒绝。
+    require_monotonic: true
+    monotonic_tolerance_sec: 0.0005
+
+    # 是否丢弃 xyz 全零的无效点。
+    # false = 保持点数与结构不变（便于逐点核对，FAST-LIO 自己会用 blind 过滤）
+    # true  = 丢弃并把输出折叠为 height=1
+    drop_xyz_invalid: false
+
+    # 帧间时间回退的告警阈值
+    regress_eps_sec: 0.0001
+
+    # 每 N 帧打印一行统计（0=关闭）
+    stat_every_n: 20
+
+    # true = 只统计不发布（用于纯检查）
+    dry_run: false

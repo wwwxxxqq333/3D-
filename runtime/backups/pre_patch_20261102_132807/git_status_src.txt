@@ -1,0 +1,13 @@
+ T install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc
+ T install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc
+ T install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc
+ T install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc
+ T install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc
+ T install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc
+ M install/wit_ros2_imu/share/wit_ros2_imu/__pycache__/wit_imu.launch.cpython-310.pyc
+ M src/waypoint_action_publisher/waypoints/current_position.json
+ M src/wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
+ M src/wheeltec_robot_nav2/map/WHEELTEC.pgm
+ M src/wheeltec_robot_nav2/map/WHEELTEC.yaml
+ M src/wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
+?? manda_runtime_fixes_20261101.zip

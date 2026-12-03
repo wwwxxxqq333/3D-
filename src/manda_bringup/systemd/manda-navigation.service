@@ -1,0 +1,35 @@
+# manda 导航按需服务（默认不随机启动）
+#
+# 只启动规划/控制/行为树/航点跟随等导航模块；
+# 复用已经在运行的 map_server / AMCL / EKF / pose_memory。
+#
+# 启停:
+#   sudo systemctl start  manda-navigation
+#   sudo systemctl stop   manda-navigation   # 只停导航，定位继续运行
+#   sudo systemctl status manda-navigation
+
+[Unit]
+Description=manda navigation on demand (reuses running localization)
+After=manda-localization.service
+Requires=manda-localization.service
+RequiresMountsFor=/nvme/sunrise/manda_cpy
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sunrise
+Group=sunrise
+SupplementaryGroups=dialout
+Environment=HOME=/home/sunrise
+Environment=ROS_DOMAIN_ID=42
+Environment=ROS_LOCALHOST_ONLY=0
+EnvironmentFile=-/nvme/sunrise/manda_cpy/src/manda_bringup/config/manda.env
+WorkingDirectory=/nvme/sunrise/manda_cpy
+ExecStart=/nvme/sunrise/manda_cpy/install/manda_bringup/lib/manda_bringup/manda-navigation.sh
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=20
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

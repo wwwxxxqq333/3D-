@@ -1,0 +1,99 @@
+scan_planner_node:
+  ros__parameters:
+    use_sim_time: false
+
+    fsm.navi_mode: 1
+    fsm.thresh_replan: 1.0
+    fsm.thresh_no_replan: 0.1
+    fsm.planning_horizon: 3.5
+    fsm.emergency_time: 1.0
+    fsm.fail_safe: true
+    fsm.max_replan_fail_count: 1000
+
+    grid_map.resolution: 0.05
+    grid_map.sliding_map_size_x: 10.0
+    grid_map.sliding_map_size_y: 10.0
+    grid_map.sliding_map_size_z: 5.0
+    grid_map.local_update_range_x: 5.0
+    grid_map.local_update_range_y: 5.0
+    grid_map.local_update_range_z: 2.5
+    grid_map.map_sliding_en: true
+    grid_map.map_sliding_thresh: 0.2
+    # ---- 碰撞体：本轮由"双圆柱单点查询"改为"足迹体积查询" ----
+    # footprint 取自本车 URDF/param_manda.yaml（0.73 x 0.50），不是测试模型。
+    grid_map.footprint_length: 0.73
+    grid_map.footprint_width: 0.50
+    # 生产安全余量：理论贴边值不能直接用；这里显式留 3 cm。
+    # 程序还会额外计入半个体素对角线（res*sqrt(2)/2）的离散误差。
+    grid_map.footprint_margin: 0.03
+    # ★★ 测试模型值，禁止原样写入生产配置 ★★
+    # 合成测试模型：箱体底面离地 0.05，顶面离地 0.60。
+    # 生产值必须在实车上实测后再填；未实测前不得用这些值放行整车。
+    grid_map.body_min_height: 0.05
+    grid_map.body_max_height: 0.60
+    # 轨迹/碰撞查询参考点在地面以上的高度，必须与 body_height 一致。
+    grid_map.body_reference_height: 0.4
+    # 点云与位姿的时间戳容差（秒）；超过就丢弃该帧点云，不刷新地图。
+    grid_map.sensor_pose_time_tolerance: 0.05
+    # 旧双圆柱参数仅在 footprint_length<=0 时生效，保留用于回退对比。
+    grid_map.double_cylinder_radius: 0.25
+    grid_map.double_cylinder_offset: 0.18
+    grid_map.body_height: 0.4
+    grid_map.obstacles_inflation_z_up: 0.1
+    grid_map.obstacles_inflation_z_down: 0.1
+    grid_map.frame_id: world
+    grid_map.sliding_map_frame_id: sliding_map
+    grid_map.ground_height: 0.0
+    grid_map.sensor_type: lidar
+    grid_map.cloud_is_world: true
+    grid_map.need_extrinsic: false
+
+    grid_map.cx: 321.04638671875
+    grid_map.cy: 243.44969177246094
+    grid_map.fx: 387.229248046875
+    grid_map.fy: 387.229248046875
+    grid_map.depth_filter_maxdist: 3.0
+    grid_map.depth_filter_mindist: 0.3
+    grid_map.depth_filter_margin: 1
+    grid_map.k_depth_scaling_factor: 1000.0
+    grid_map.skip_pixel: 2
+
+    grid_map.p_hit: 0.85
+    grid_map.p_miss: 0.30
+    grid_map.p_min: 0.12
+    grid_map.p_max: 0.98
+    grid_map.p_occ: 0.80
+    grid_map.max_ray_length: 5.0
+    grid_map.vis_height: 0.3
+    grid_map.show_occ_time: false
+
+    manager.max_vel: 0.75
+    manager.max_acc: 0.5
+    manager.max_jerk: 4.0
+    manager.control_points_distance: 0.2
+    manager.feasibility_tolerance: 0.5
+    manager.planning_horizon: 3.5
+
+    # 上游默认 vel_tolerance=1.0 / acc_tolerance=1.0（Go2 量级），对 0.2 m/s 的
+    # 本车等于没有约束：实测出过 0.285 m/s 的“合格”轨迹。这里收紧到 0.01。
+    optimization.vel_tolerance: 0.01
+    optimization.acc_tolerance: 0.01
+
+    # SCAN 本身没有曲率/转向约束（全向规划器），对阿克曼底盘必须显式拦截：
+    # 发布前检查最小转弯半径与航向反转，不满足就不发布。
+    # 0.50 m 是实车实测参数；容差 2% 只吸收数值误差，不是放宽几何限制。
+    manager.min_turn_radius: 0.50
+    manager.max_heading_reverse_deg: 120.0
+
+    # A* 搜索时间上限。上游硬编码 0.2 s，本机 10x10x5 m 地图上会把
+    # "完全封堵"误报成"超时"，无法区分无路径与算不完。测试用 2.0 s。
+    manager.astar_time_limit: 2.0
+
+    optimization.lambda_smooth: 1.0
+    optimization.lambda_collision: 1.0
+    optimization.lambda_feasibility: 0.1
+    optimization.lambda_fitness: 1.0
+    optimization.dist0: 0.2
+    optimization.max_vel: 0.75
+    optimization.max_acc: 0.5
+    optimization.order: 3

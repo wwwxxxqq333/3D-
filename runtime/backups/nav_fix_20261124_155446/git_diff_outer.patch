@@ -1,0 +1,167 @@
+diff --git a/src/manda_bringup/scripts/manda_3d_gate.py b/src/manda_bringup/scripts/manda_3d_gate.py
+index 7ef8276f..f809b8c8 100644
+--- a/src/manda_bringup/scripts/manda_3d_gate.py
++++ b/src/manda_bringup/scripts/manda_3d_gate.py
+@@ -33,7 +33,7 @@ import numpy as np
+ from rclpy.qos import (
+     DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy,
+ )
+-from rclpy.time import Time
++from rclpy.time import Time  # noqa: F401  （已不再使用：禁止最新 TF 回退）
+ 
+ from nav_msgs.msg import OccupancyGrid, Odometry
+ from sensor_msgs.msg import Imu, LaserScan, PointCloud2
+@@ -147,7 +147,8 @@ SCAN_FIT_SLICE_TOL = 0.10        # "贴合"判据
+ 
+ 
+ def evaluate_scan_fit(scan, mp, tr, occ_threshold=SCAN_FIT_OCC_THRESHOLD,
+-                      free_max=SCAN_FIT_FREE_MAX, slice_tol=SCAN_FIT_SLICE_TOL):
++                      free_max=SCAN_FIT_FREE_MAX, slice_tol=SCAN_FIT_SLICE_TOL,
++                      base_tr=None):
+     """用一帧 LaserScan + 一张 /map + 该帧时刻的 TF 做拟合评估。
+ 
+     参数都是显式传入的，函数内部不再订阅任何东西 ⇒ 门控、工具、
+@@ -155,6 +156,17 @@ def evaluate_scan_fit(scan, mp, tr, occ_threshold=SCAN_FIT_OCC_THRESHOLD,
+ 
+     tr: geometry_msgs TransformStamped，必须是 map -> scan.header.frame_id
+         且时间戳取自 scan.header.stamp（对应时刻）。
++
++    base_tr（2026-11-24 新增）:
++        map -> base_footprint 的 TransformStamped。
++        **车体 4 角判定必须用它**：corners 是 base_footprint 系的偏移，
++        而 tr 的平移是**激光雷达光心**（URDF laser_joint x=0.262），
++        两者相差 0.262 m。之前直接用 tr 的平移当车体中心，等于把车体
++        整体前移 0.262 m —— 贴墙停车时会把车头前方的墙当成"自己的角
++        在墙里"，误报「车体 N/4 角在占据格内」并阻断导航准入。
++        实测：同一时刻 base_footprint 口径 0/4，laser_link 口径 1/4（值 100）。
++        **为 None 时拒绝本次评估**（2026-11-24 收紧）：不再回退到激光光心
++        位姿，因为那等于把车体整体前移 0.262 m，会给出错误的准入结论。
+     返回 dict（含全部分母与残差列表）。
+     """
+     import numpy as _np
+@@ -163,6 +175,13 @@ def evaluate_scan_fit(scan, mp, tr, occ_threshold=SCAN_FIT_OCC_THRESHOLD,
+     except Exception:  # noqa: BLE001
+         return {'error': '缺少 scipy，无法计算距离场（pip install scipy）'}
+ 
++    # ★ 2026-11-24：缺失对应时刻的 map->base_footprint 必须拒签。
++    #   车体角点是"是否撞墙"的准入判定，不能用激光光心位姿代替车体中心。
++    if base_tr is None:
++        return {'error': ('缺少 map->base_footprint 的对应时刻 TF：'
++                          '不得用 %s 的位姿代替车体中心，拒绝本次准入'
++                          % scan.header.frame_id)}
++
+     r = _np.asarray(scan.ranges, dtype=_np.float64)
+     total = int(r.size)
+     finite = _np.isfinite(r)
+@@ -256,11 +275,27 @@ def evaluate_scan_fit(scan, mp, tr, occ_threshold=SCAN_FIT_OCC_THRESHOLD,
+         out['all_hit_tol_ratio'] = float((d_all[ok_all] <= slice_tol).mean())
+ 
+     # 车体 4 角（footprint 与 param_manda.yaml 一致）
++    # ★ 2026-11-24 修复：corners 是 **base_footprint** 系的偏移，
++    #   必须配 base_footprint 的平移与 yaw。
++    #   原实现直接用 tr（map->laser_link）的平移当车体中心，
++    #   而激光光心在车头前方 0.262 m（URDF laser_joint x=0.262）
++    #   ⇒ 车体判定整体前移 0.262 m，贴墙时误报"角在占据格内"。
++    #   实测同一时刻：base_footprint 口径 0/4；laser_link 口径 1/4（值 100）。
++    if base_tr is not None:
++        ccx = base_tr.transform.translation.x
++        ccy = base_tr.transform.translation.y
++        cq = base_tr.transform.rotation
++        cyaw = math.atan2(2 * (cq.w * cq.z + cq.x * cq.y),
++                          1 - 2 * (cq.y * cq.y + cq.z * cq.z))
++        out['corner_frame'] = 'base_footprint'
++    else:
++        ccx, ccy, cyaw = bx, by, byaw
++        out['corner_frame'] = scan.header.frame_id
+     corners = [(0.365, 0.25), (0.365, -0.25), (-0.365, -0.25), (-0.365, 0.25)]
+     in_wall = 0
+     for cx, cy in corners:
+-        vx = bx + math.cos(byaw) * cx - math.sin(byaw) * cy
+-        vy = by + math.sin(byaw) * cx + math.cos(byaw) * cy
++        vx = ccx + math.cos(cyaw) * cx - math.sin(cyaw) * cy
++        vy = ccy + math.sin(cyaw) * cx + math.cos(cyaw) * cy
+         gxi = int(math.floor((vx - ox) / res + 1e-9))
+         gyi = int(math.floor((vy - oy) / res + 1e-9))
+         if (0 <= gxi < arr.shape[1] and 0 <= gyi < arr.shape[0]
+@@ -298,7 +333,8 @@ def format_scan_fit(st):
+         #   这一类的，它到最近占据格的距离必然≈0。仅作分母参考，不作判据。
+         lines.append('（参考）占据格内射线 %d 条，其到最近占据格距离恒≈0 —— '
+                      '同义反复，不能当精度证据' % st['n_occupied'])
+-    lines.append('车体 4 角在占据格内：%d/4' % st['corners_in_wall'])
++    lines.append('车体 4 角在占据格内：%d/4（角点坐标系 %s）'
++                 % (st['corners_in_wall'], st.get('corner_frame', '?')))
+     return lines
+ 
+ 
+@@ -338,14 +374,32 @@ def check_prelaunch(node, tf_buffer, timeout=25.0,
+         except Exception:  # noqa: BLE001
+             _spin(node, 0.2)
+     if tr is None:
++        # ★ 2026-11-24：不再退回最新 TF。扫描点必须用"采集那一刻"的位姿，
++        #   用最新 TF 会把运动中的位姿差当成定位残差，给出虚假结论。
++        return False, ('TF map->%s 在 scan 时刻 %d.%09d 不可达：'
++                       '等待 AMCL 收敛或检查 TF 缓存，拒绝本次准入'
++                       % (scan.header.frame_id,
++                          scan.header.stamp.sec,
++                          scan.header.stamp.nanosec))
++
++    # ★ 车体角点判定必须用 base_footprint 的位姿：
++    #   corners 是 base_footprint 系的偏移，而上面 tr 的平移是**激光光心**
++    #   （URDF laser_joint x=0.262），两者相差 0.262 m。
++    #   拿不到对应时刻的 base_footprint 就拒签，不使用激光光心位姿顶替。
++    base_tr = None
++    for _ in range(6):
+         try:
+-            tr = tf_buffer.lookup_transform('map', scan.header.frame_id, Time())
+-            print('  ⚠ 用最新 TF 代替对应时刻 TF（scan 时戳查不到）', flush=True)
+-        except Exception as exc:  # noqa: BLE001
+-            return False, ('TF map->%s 不可达（%s）'
+-                           % (scan.header.frame_id, str(exc)[:80]))
++            base_tr = tf_buffer.lookup_transform('map', 'base_footprint',
++                                                 scan.header.stamp)
++            break
++        except Exception:  # noqa: BLE001
++            _spin(node, 0.15)
++    if base_tr is None:
++        return False, ('TF map->base_footprint 在 scan 时刻不可达：'
++                       '车体角点判定需要车身位姿，拒绝本次准入'
++                       '（不得用激光光心位姿代替）')
+ 
+-    st = evaluate_scan_fit(scan, mp, tr)
++    st = evaluate_scan_fit(scan, mp, tr, base_tr=base_tr)
+     for line in format_scan_fit(st):
+         print('  ' + line, flush=True)
+     if 'error' in st:
+diff --git a/tools/airy/diag_loc_residual.py b/tools/airy/diag_loc_residual.py
+index 450e60b7..d1a1bb3c 100644
+--- a/tools/airy/diag_loc_residual.py
++++ b/tools/airy/diag_loc_residual.py
+@@ -29,6 +29,7 @@ GATE_DIR = os.path.join(WORKSPACE, 'src', 'manda_bringup', 'scripts')
+ 
+ import rclpy                       # noqa: E402
+ from rclpy.node import Node        # noqa: E402
++from rclpy.time import Time  # noqa: E402,F401 （已不再使用：禁止最新 TF 回退）
+ from rclpy.qos import (            # noqa: E402
+     DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy)
+ from nav_msgs.msg import OccupancyGrid   # noqa: E402
+@@ -131,7 +132,19 @@ def main():
+                   % (scan.header.frame_id, err))
+             print('  常见原因：AMCL 未收敛 / 未设初始位姿 / 时戳早于 TF 缓存')
+             continue
+-        st = gate.evaluate_scan_fit(scan, box['map'], tr)
++        # 车体角点要用 base_footprint（激光光心 != 车体中心，相差 0.262 m）
++        # ★ 2026-11-24：只用对应时刻 TF，不回退 Time()（最新）。
++        #   查不到就跳过本帧并明确报错，避免用错误位姿给出虚假结论。
++        base_tr = None
++        try:
++            base_tr = buf.lookup_transform('map', 'base_footprint',
++                                           scan.header.stamp)
++        except Exception as exc:  # noqa: BLE001
++            print('  ⚠ TF map->base_footprint @scan_stamp 不可用：%s'
++                  % str(exc)[:70])
++            print('  → 跳过本帧（不得用激光光心位姿代替车体中心）')
++            continue
++        st = gate.evaluate_scan_fit(scan, box['map'], tr, base_tr=base_tr)
+         for line in gate.format_scan_fit(st):
+             print('  ' + line)
+         last = st

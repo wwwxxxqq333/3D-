@@ -1,0 +1,53 @@
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="3" name="NavigateThroughPosesAckermannOnly">
+      <Sequence name="PlanAndFollow">
+        <ComputePathThroughPoses
+          goals="{goals}"
+          path="{path}"
+          planner_id="HybridPlanner"/>
+
+        <FollowPath
+          path="{path}"
+          controller_id="FollowPath"/>
+      </Sequence>
+
+      <Sequence name="ClearAndRetry">
+        <!-- ★ 2026-10-28: 清图包 Fallback，理由与单点 BT 完全一致 ★
+             裸 Sequence 下任一 ClearEntireCostmap 超时返 FAILURE
+             ⇒ RecoveryNode 直接 halt(); return FAILURE
+             ⇒ 整个 NavigateThroughPoses 结束，拿不到外层 3 次重试。
+             （单点 BT 2026-10-28 现场连续两次 ABORTED 就是这个形态，
+               default_server_timeout 已由 20 ms 改为 500 ms。）
+             清图失败不影响安全（留着旧障碍标记只会更保守），
+             因此降级为"等 1 秒继续"而不是杀掉任务。 -->
+        <Fallback name="ClearCostmaps">
+          <Sequence name="ClearBothCostmaps">
+            <ClearEntireCostmap
+              name="ClearLocalCostmap"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+
+            <ClearEntireCostmap
+              name="ClearGlobalCostmap"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Wait wait_duration="1"/>
+        </Fallback>
+
+        <!-- ★ 2026-10-28: wait_duration 0.1 -> 1 ★
+             nav2_behavior_tree/plugins/action/wait_action.cpp (1.1.20):
+               int duration; getInput("wait_duration", duration);
+               goal_.time.sec = duration;        // ← 直接写进 sec 字段
+             duration 是 int ⇒ 写 0.1 被截断成 0 ⇒ Wait 立即返回 SUCCESS
+             ⇒ 两个 Spin 都因碰撞失败时，Fallback 立刻"成功"，
+               外层 3 次重试在几毫秒内烧光，等于没有恢复机会。
+             必须填正整数，这里取最小有效值 1 秒（与单点 BT 一致）。 -->
+        <Fallback name="SpinOrWait">
+          <Spin name="SpinRecovery" spin_dist="1.570796" time_allowance="20"/>
+          <Spin name="SpinRecoveryReverse" spin_dist="-1.570796" time_allowance="20"/>
+          <Wait wait_duration="1"/>
+        </Fallback>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

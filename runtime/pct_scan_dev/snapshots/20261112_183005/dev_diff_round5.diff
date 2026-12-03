@@ -1,0 +1,606 @@
+diff --git a/src/plan_env/include/plan_env/grid_map.h b/src/plan_env/include/plan_env/grid_map.h
+index 1ef136c..4681f55 100644
+--- a/src/plan_env/include/plan_env/grid_map.h
++++ b/src/plan_env/include/plan_env/grid_map.h
+@@ -279,6 +279,36 @@ public:
+   // 否则膨胀计数与原始状态不同步时会漏清（实测 cleared=1750 但目标体素仍在）。
+   bool isOccupiedRawPublic(const Eigen::Vector3i& id);
+ 
++  // ---- 取证用（只读）----
++  // 把"这一格现在是什么状态、为什么"逐项暴露出来，供诊断服务使用。
++  // 不修改任何状态；调用方负责边界判断。
++  struct VoxelFacts {
++    bool in_map = false;
++    Eigen::Vector3i idx = Eigen::Vector3i::Zero();
++    double log_odds = 0.0;
++    bool occupied_raw = false;
++    bool unknown = false;
++    double min_occupancy_log = 0.0;
++    double clamp_min_log = 0.0;
++    double clamp_max_log = 0.0;
++    int count_hit = 0;
++    int count_hit_and_miss = 0;
++    bool is_ray_end = false;
++    bool is_traversed = false;
++    int inflate_count = 0;
++    bool inflate_from_other = false;
++    Eigen::Vector3i inflate_src_idx = Eigen::Vector3i::Zero();
++    bool inflate_src_found = false;
++    double inflate_src_log_odds = 0.0;
++    Eigen::Vector3d sensor_origin = Eigen::Vector3d::Zero();
++    int proj_points_cnt = 0;
++    int raycast_num = 0;
++    bool in_local_update_range = false;
++  };
++  VoxelFacts probeVoxelPublic(const Eigen::Vector3d& pos);
++  double resolutionPublic() const { return mp_.resolution_; }
++  double unknownFlagPublic() const { return mp_.unknown_flag_; }
++
+ private:
+   void hashIdToGlobalIndex(int addr, Eigen::Vector3i& id_g) const;
+   void applyOccupancyUpdate(const Eigen::Vector3i& id, double new_log_odds);
+diff --git a/src/plan_env/src/grid_map.cpp b/src/plan_env/src/grid_map.cpp
+index 5abff07..d0e9ba7 100644
+--- a/src/plan_env/src/grid_map.cpp
++++ b/src/plan_env/src/grid_map.cpp
+@@ -354,6 +354,62 @@ void GridMap::clearVoxelPublic(const Eigen::Vector3i& id)
+   resetCellByAddress(toAddress(id));
+ }
+ 
++GridMap::VoxelFacts GridMap::probeVoxelPublic(const Eigen::Vector3d& pos)
++{
++  VoxelFacts f;
++  f.min_occupancy_log = mp_.min_occupancy_log_;
++  f.clamp_min_log = mp_.clamp_min_log_;
++  f.clamp_max_log = mp_.clamp_max_log_;
++  f.proj_points_cnt = md_.proj_points_cnt;
++  f.raycast_num = md_.raycast_num_;
++  f.sensor_origin = md_.ray_pos_;
++
++  Eigen::Vector3i id;
++  posToIndex(pos, id);
++  f.idx = id;
++  if (!isInMap(id))
++    return f;
++  f.in_map = true;
++  const int addr = toAddress(id);
++  f.log_odds = md_.occupancy_buffer_[addr];
++  f.occupied_raw = f.log_odds > mp_.min_occupancy_log_;
++  f.unknown = f.log_odds < mp_.clamp_min_log_ - 1e-9;
++  f.count_hit = static_cast<int>(md_.count_hit_[addr]);
++  f.count_hit_and_miss = static_cast<int>(md_.count_hit_and_miss_[addr]);
++  f.is_ray_end = (md_.flag_rayend_[addr] == md_.raycast_num_);
++  f.is_traversed = (md_.flag_traverse_[addr] == md_.raycast_num_);
++  f.inflate_count = md_.occupancy_buffer_inflate_cnt_[addr];
++  f.inflate_from_other = (!f.occupied_raw && f.inflate_count > 0);
++
++  const Eigen::Vector3d local_min = md_.ray_pos_ - mp_.local_update_range_;
++  const Eigen::Vector3d local_max = md_.ray_pos_ + mp_.local_update_range_;
++  f.in_local_update_range =
++      pos(0) >= local_min(0) && pos(0) <= local_max(0) &&
++      pos(1) >= local_min(1) && pos(1) <= local_max(1) &&
++      pos(2) >= local_min(2) && pos(2) <= local_max(2);
++
++  if (f.inflate_from_other)
++  {
++    // 在膨胀邻域里找**真正占据**的来源体素，用来区分
++    // "原始占据残留" 与 "被邻近体素膨胀进来"。
++    for (const auto& off : md_.inflate_offsets_)
++    {
++      Eigen::Vector3i src = id + off;
++      if (!isInMap(src))
++        continue;
++      const int saddr = toAddress(src);
++      if (md_.occupancy_buffer_[saddr] > mp_.min_occupancy_log_)
++      {
++        f.inflate_src_idx = src;
++        f.inflate_src_log_odds = md_.occupancy_buffer_[saddr];
++        f.inflate_src_found = true;
++        break;
++      }
++    }
++  }
++  return f;
++}
++
+ bool GridMap::isOccupiedRawPublic(const Eigen::Vector3i& id)
+ {
+   if (id(0) < mp_.map_bound_min_idx_(0) || id(1) < mp_.map_bound_min_idx_(1) ||
+diff --git a/src/plan_manage/include/plan_manage/scan_replan_fsm.h b/src/plan_manage/include/plan_manage/scan_replan_fsm.h
+index c2767ae..2a14ee7 100644
+--- a/src/plan_manage/include/plan_manage/scan_replan_fsm.h
++++ b/src/plan_manage/include/plan_manage/scan_replan_fsm.h
+@@ -1,179 +1,187 @@
+-#ifndef _SCAN_REPLAN_FSM_H_
+-#define _SCAN_REPLAN_FSM_H_
+-
+-#include <Eigen/Eigen>
+-#include <algorithm>
+-#include <geometry_msgs/msg/pose_stamped.hpp>
+-#include <iostream>
+-#include <nav_msgs/msg/odometry.hpp>
+-#include <nav_msgs/msg/path.hpp>
+-#include <rclcpp/rclcpp.hpp>
+-#include <std_msgs/msg/bool.hpp>
+-#include <vector>
+-#include <visualization_msgs/msg/marker.hpp>
+-
+-#include <bspline_opt/bspline_optimizer.h>
+-#include <plan_env/grid_map.h>
+-#include <scan_planner_msgs/msg/bspline.hpp>
+-#include <scan_planner_msgs/msg/data_disp.hpp>
+-#include <scan_planner_msgs/srv/check_footprint.hpp>
+-#include <scan_planner_msgs/srv/clear_region.hpp>
+-#include <plan_manage/planner_manager.h>
+-#include <traj_utils/planning_visualization.h>
+-
+-using std::vector;
+-
+-namespace scan_planner
+-{
+-
+-  class SCANReplanFSM
+-  {
+-
+-  private:
+-    /* ---------- flag ---------- */
+-    enum FSM_EXEC_STATE
+-    {
+-      INIT,
+-      WAIT_TARGET,
+-      GEN_NEW_TRAJ,
+-      REPLAN_TRAJ,
+-      EXEC_TRAJ,
+-      EMERGENCY_STOP
+-    };
+-    enum NAVI_MODE
+-    {
+-      MANUAL_TARGET = 1,
+-      PRESET_TARGET = 2,
+-      REFERENCE_PATH = 3,
+-    };
+-
+-    /* planning utils */
+-    SCANPlannerManager::Ptr planner_manager_;
+-    PlanningVisualization::Ptr visualization_;
+-    scan_planner_msgs::msg::DataDisp data_disp_;
+-
+-    /* parameters */
+-    int navi_mode_; // 1 manual select, 2 hard code
+-    double no_replan_thresh_, replan_thresh_;
+-    std::vector<Eigen::Vector3d> preset_waypoints_;
+-    int waypoint_num_;
+-    double planning_horizon_;
+-    double emergency_time_;
+-    double rviz_goal_height_;
+-    double self_inflation_z_up_, self_inflation_z_down_;
+-    double self_double_cylinder_radius_, self_double_cylinder_offset_;
+-    double self_footprint_length_{0.0}, self_footprint_width_{0.0};
+-    double self_footprint_margin_{0.0};
+-    double self_body_min_height_{0.0}, self_body_max_height_{0.0};
+-    double self_body_reference_height_{0.0};
+-    double self_ground_height_{0.0};
+-    double body_height_;
+-    double reference_path_min_distance_, reference_path_simplify_tolerance_;
+-    std::string self_inflation_frame_id_;
+-
+-    /* planning data */
+-    bool trigger_, have_target_, have_odom_, have_new_target_;
+-    bool preset_started_{false};
+-    bool rviz_height_ready_;
+-    bool go2_execution_frozen_;
+-    bool enable_fail_safe_, need_hover_stop_;
+-    FSM_EXEC_STATE exec_state_;
+-    int continuously_called_times_{0};
+-    int replan_fail_count_{0};
+-    int max_replan_fail_count_{1000};
+-    rclcpp::Time last_freeze_update_time_;
+-
+-    Eigen::Vector3d odom_pos_, odom_vel_, odom_acc_; // odometry state
+-    Eigen::Quaterniond odom_orient_;
+-
+-    Eigen::Vector3d init_pt_, start_pt_, start_vel_, start_acc_, start_yaw_; // start state
+-    Eigen::Vector3d end_pt_, end_vel_;                                       // goal state
+-    Eigen::Vector3d local_target_pt_, local_target_vel_;                     // local target state
+-    std::vector<Eigen::Vector3d> active_waypoints_;
+-    int current_wp_;
+-
+-    bool flag_escape_emergency_;
+-
+-    /* ROS utils */
+-    rclcpp::Node *node_{nullptr};
+-    rclcpp::TimerBase::SharedPtr exec_timer_, safety_timer_;
+-    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
+-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
+-    rclcpp::Subscription<nav_msgs::msg::Path>::SharedPtr path_sub_;
+-    rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr go2_execution_frozen_sub_;
+-    rclcpp::Publisher<scan_planner_msgs::msg::Bspline>::SharedPtr bspline_pub_;
+-    rclcpp::Publisher<scan_planner_msgs::msg::DataDisp>::SharedPtr data_disp_pub_;
+-    rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr self_inflation_pub_;
+-    rclcpp::Service<scan_planner_msgs::srv::CheckFootprint>::SharedPtr check_footprint_srv_;
+-    rclcpp::Service<scan_planner_msgs::srv::ClearRegion>::SharedPtr clear_region_srv_;
+-
+-    /* helper functions */
+-    bool callReboundReplan(bool flag_use_poly_init, bool flag_randomPolyTraj); // front-end and back-end method
+-    bool callEmergencyStop(Eigen::Vector3d stop_pos);                          // front-end and back-end method
+-    bool planFromCurrentTraj();
+-    void setStartStateFromOdomOrCurrentTraj();
+-
+-    /* return value: std::pair< Times of the same state be continuously called, current continuously called state > */
+-    void changeFSMExecState(FSM_EXEC_STATE new_state, string pos_call);
+-    std::pair<int, SCANReplanFSM::FSM_EXEC_STATE> timesOfConsecutiveStateCalls();
+-    void printFSMExecState();
+-
+-    void planGlobalTrajbyGivenWps();
+-    bool planGlobalTrajByWaypoints(const std::vector<Eigen::Vector3d> &waypoints);
+-    bool planNextWaypoint();
+-    bool isWaypointSequenceMode() const;
+-    bool adjustGlobalTargetIfOccupied();
+-    void getLocalTarget();
+-    void finishProcess();
+-    void publishSelfInflationMarker();
+-    double getOdomYaw() const;
+-    // 轨迹/碰撞查询用的参考点 = body_pose + body_height。
+-    // body_pose 是地面上的 base_footprint；SCAN 的轨迹 z 语义是“参考高度”，
+-    // 两者必须显式区分，否则停止轨迹/起始点会落在地面高度。
+-    Eigen::Vector3d odomReferencePos() const
+-    {
+-      Eigen::Vector3d p = odom_pos_;
+-      p(2) += body_height_;
+-      return p;
+-    }
+-    double estimateYawFromSegment(const Eigen::Vector3d &from, const Eigen::Vector3d &to) const;
+-    void updateLocalTrajTimeFreeze();
+-
+-    /* ROS functions */
+-    void execFSMCallback();
+-    void checkCollisionCallback();
+-    void rvizGoalCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr &msg);
+-    void waypointCallback(const nav_msgs::msg::Path::ConstSharedPtr &msg);
+-    void pathCallback(const nav_msgs::msg::Path::ConstSharedPtr &msg);
+-    void odometryCallback(const nav_msgs::msg::Odometry::ConstSharedPtr &msg);
+-    void go2ExecutionFrozenCallback(const std_msgs::msg::Bool::ConstSharedPtr &msg);
+-
+-    bool checkCollision();
+-
+-    // 三维足迹碰撞查询服务：供运行期校验使用与规划器完全一致的判定
+-    void handleCheckFootprint(
+-        const std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Request> request,
+-        std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Response> response);
+-
+-    // 显式清除一块占据区域（已确认移除的障碍）。
+-    // 自动清除不保证发生（射线不穿过就不会清），因此需要外部触发。
+-    void handleClearRegion(
+-        const std::shared_ptr<scan_planner_msgs::srv::ClearRegion::Request> request,
+-        std::shared_ptr<scan_planner_msgs::srv::ClearRegion::Response> response);
+-
+-  public:
+-    SCANReplanFSM(/* args */)
+-    {
+-    }
+-    ~SCANReplanFSM()
+-    {
+-    }
+-
+-    void init(rclcpp::Node *node);
+-
+-    EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+-  };
+-
+-} // namespace scan_planner
+-
+-#endif
++#ifndef _SCAN_REPLAN_FSM_H_
++#define _SCAN_REPLAN_FSM_H_
++
++#include <Eigen/Eigen>
++#include <algorithm>
++#include <geometry_msgs/msg/pose_stamped.hpp>
++#include <iostream>
++#include <nav_msgs/msg/odometry.hpp>
++#include <nav_msgs/msg/path.hpp>
++#include <rclcpp/rclcpp.hpp>
++#include <std_msgs/msg/bool.hpp>
++#include <vector>
++#include <visualization_msgs/msg/marker.hpp>
++
++#include <bspline_opt/bspline_optimizer.h>
++#include <plan_env/grid_map.h>
++#include <scan_planner_msgs/msg/bspline.hpp>
++#include <scan_planner_msgs/msg/data_disp.hpp>
++#include <scan_planner_msgs/srv/check_footprint.hpp>
++#include <scan_planner_msgs/srv/clear_region.hpp>
++#include <scan_planner_msgs/srv/voxel_probe.hpp>
++#include <plan_manage/planner_manager.h>
++#include <traj_utils/planning_visualization.h>
++
++using std::vector;
++
++namespace scan_planner
++{
++
++  class SCANReplanFSM
++  {
++
++  private:
++    /* ---------- flag ---------- */
++    enum FSM_EXEC_STATE
++    {
++      INIT,
++      WAIT_TARGET,
++      GEN_NEW_TRAJ,
++      REPLAN_TRAJ,
++      EXEC_TRAJ,
++      EMERGENCY_STOP
++    };
++    enum NAVI_MODE
++    {
++      MANUAL_TARGET = 1,
++      PRESET_TARGET = 2,
++      REFERENCE_PATH = 3,
++    };
++
++    /* planning utils */
++    SCANPlannerManager::Ptr planner_manager_;
++    PlanningVisualization::Ptr visualization_;
++    scan_planner_msgs::msg::DataDisp data_disp_;
++
++    /* parameters */
++    int navi_mode_; // 1 manual select, 2 hard code
++    double no_replan_thresh_, replan_thresh_;
++    std::vector<Eigen::Vector3d> preset_waypoints_;
++    int waypoint_num_;
++    double planning_horizon_;
++    double emergency_time_;
++    double rviz_goal_height_;
++    double self_inflation_z_up_, self_inflation_z_down_;
++    double self_double_cylinder_radius_, self_double_cylinder_offset_;
++    double self_footprint_length_{0.0}, self_footprint_width_{0.0};
++    double self_footprint_margin_{0.0};
++    double self_body_min_height_{0.0}, self_body_max_height_{0.0};
++    double self_body_reference_height_{0.0};
++    double self_ground_height_{0.0};
++    double body_height_;
++    double reference_path_min_distance_, reference_path_simplify_tolerance_;
++    std::string self_inflation_frame_id_;
++
++    /* planning data */
++    bool trigger_, have_target_, have_odom_, have_new_target_;
++    bool preset_started_{false};
++    bool rviz_height_ready_;
++    bool go2_execution_frozen_;
++    bool enable_fail_safe_, need_hover_stop_;
++    FSM_EXEC_STATE exec_state_;
++    int continuously_called_times_{0};
++    int replan_fail_count_{0};
++    int max_replan_fail_count_{1000};
++    rclcpp::Time last_freeze_update_time_;
++
++    Eigen::Vector3d odom_pos_, odom_vel_, odom_acc_; // odometry state
++    Eigen::Quaterniond odom_orient_;
++
++    Eigen::Vector3d init_pt_, start_pt_, start_vel_, start_acc_, start_yaw_; // start state
++    Eigen::Vector3d end_pt_, end_vel_;                                       // goal state
++    Eigen::Vector3d local_target_pt_, local_target_vel_;                     // local target state
++    std::vector<Eigen::Vector3d> active_waypoints_;
++    int current_wp_;
++
++    bool flag_escape_emergency_;
++
++    /* ROS utils */
++    rclcpp::Node *node_{nullptr};
++    rclcpp::TimerBase::SharedPtr exec_timer_, safety_timer_, heartbeat_timer_;
++    rclcpp::CallbackGroup::SharedPtr heartbeat_cb_group_;
++    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
++    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
++    rclcpp::Subscription<nav_msgs::msg::Path>::SharedPtr path_sub_;
++    rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr go2_execution_frozen_sub_;
++    rclcpp::Publisher<scan_planner_msgs::msg::Bspline>::SharedPtr bspline_pub_;
++    rclcpp::Publisher<scan_planner_msgs::msg::DataDisp>::SharedPtr data_disp_pub_;
++    rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr self_inflation_pub_;
++    rclcpp::Service<scan_planner_msgs::srv::CheckFootprint>::SharedPtr check_footprint_srv_;
++    // 只读取证：单个体素的占据事实（log-odds/hit 计数/膨胀来源/传感器原点）
++    rclcpp::Service<scan_planner_msgs::srv::VoxelProbe>::SharedPtr voxel_probe_srv_;
++    rclcpp::Service<scan_planner_msgs::srv::ClearRegion>::SharedPtr clear_region_srv_;
++
++    /* helper functions */
++    bool callReboundReplan(bool flag_use_poly_init, bool flag_randomPolyTraj); // front-end and back-end method
++    bool callEmergencyStop(Eigen::Vector3d stop_pos);                          // front-end and back-end method
++    bool planFromCurrentTraj();
++    void setStartStateFromOdomOrCurrentTraj();
++
++    /* return value: std::pair< Times of the same state be continuously called, current continuously called state > */
++    void changeFSMExecState(FSM_EXEC_STATE new_state, string pos_call);
++    std::pair<int, SCANReplanFSM::FSM_EXEC_STATE> timesOfConsecutiveStateCalls();
++    void printFSMExecState();
++
++    void planGlobalTrajbyGivenWps();
++    bool planGlobalTrajByWaypoints(const std::vector<Eigen::Vector3d> &waypoints);
++    bool planNextWaypoint();
++    bool isWaypointSequenceMode() const;
++    bool adjustGlobalTargetIfOccupied();
++    void getLocalTarget();
++    void finishProcess();
++    void publishSelfInflationMarker();
++    double getOdomYaw() const;
++    // 轨迹/碰撞查询用的参考点 = body_pose + body_height。
++    // body_pose 是地面上的 base_footprint；SCAN 的轨迹 z 语义是“参考高度”，
++    // 两者必须显式区分，否则停止轨迹/起始点会落在地面高度。
++    Eigen::Vector3d odomReferencePos() const
++    {
++      Eigen::Vector3d p = odom_pos_;
++      p(2) += body_height_;
++      return p;
++    }
++    double estimateYawFromSegment(const Eigen::Vector3d &from, const Eigen::Vector3d &to) const;
++    void updateLocalTrajTimeFreeze();
++
++    /* ROS functions */
++    void execFSMCallback();
++    void checkCollisionCallback();
++    void rvizGoalCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr &msg);
++    void waypointCallback(const nav_msgs::msg::Path::ConstSharedPtr &msg);
++    void pathCallback(const nav_msgs::msg::Path::ConstSharedPtr &msg);
++    void odometryCallback(const nav_msgs::msg::Odometry::ConstSharedPtr &msg);
++    void go2ExecutionFrozenCallback(const std_msgs::msg::Bool::ConstSharedPtr &msg);
++
++    bool checkCollision();
++
++    // 三维足迹碰撞查询服务：供运行期校验使用与规划器完全一致的判定
++    void handleVoxelProbe(
++        const std::shared_ptr<scan_planner_msgs::srv::VoxelProbe::Request> request,
++        std::shared_ptr<scan_planner_msgs::srv::VoxelProbe::Response> response);
++
++    void handleCheckFootprint(
++        const std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Request> request,
++        std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Response> response);
++
++    // 显式清除一块占据区域（已确认移除的障碍）。
++    // 自动清除不保证发生（射线不穿过就不会清），因此需要外部触发。
++    void handleClearRegion(
++        const std::shared_ptr<scan_planner_msgs::srv::ClearRegion::Request> request,
++        std::shared_ptr<scan_planner_msgs::srv::ClearRegion::Response> response);
++
++  public:
++    SCANReplanFSM(/* args */)
++    {
++    }
++    ~SCANReplanFSM()
++    {
++    }
++
++    void init(rclcpp::Node *node);
++
++    EIGEN_MAKE_ALIGNED_OPERATOR_NEW
++  };
++
++} // namespace scan_planner
++
++#endif
+diff --git a/src/plan_manage/src/scan_planner_node.cpp b/src/plan_manage/src/scan_planner_node.cpp
+index 7062132..cfc3f56 100644
+--- a/src/plan_manage/src/scan_planner_node.cpp
++++ b/src/plan_manage/src/scan_planner_node.cpp
+@@ -13,7 +13,13 @@ int main(int argc, char **argv)
+   {
+     scan_planner::SCANReplanFSM planner;
+     planner.init(node.get());
+-    rclcpp::executors::SingleThreadedExecutor executor;
++    // ★ 多线程执行器：execFSMCallback 里的 A*/B 样条优化可能连续阻塞数秒，
++    //   单线程执行器会把**心跳定时器**和生命周期服务一起堵住，下游因此把
++    //   "正在重规划"误判成"规划器已死"并撤销执行许可（实测会导致车辆停车）。
++    //   回调组已经分开（exec/safety/heartbeat 各自 create_wall_timer 默认组），
++    //   所以这里只要给足线程数即可。
++    rclcpp::executors::MultiThreadedExecutor executor(
++        rclcpp::ExecutorOptions(), 4);
+     executor.add_node(node);
+     executor.spin();
+   }
+diff --git a/src/plan_manage/src/scan_replan_fsm.cpp b/src/plan_manage/src/scan_replan_fsm.cpp
+index d62d3e2..b72b0c1 100644
+--- a/src/plan_manage/src/scan_replan_fsm.cpp
++++ b/src/plan_manage/src/scan_replan_fsm.cpp
+@@ -107,6 +107,19 @@ namespace scan_planner
+     planner_manager_->initPlanModules(node_, visualization_);
+ 
+     /* callback */
++    // ★ 独立的存活心跳定时器（20 Hz）：
++    //   execFSMCallback 内部的 A*/B 样条优化可能阻塞数秒，如果心跳只在
++    //   那里发，下游会把"正在重规划"误判成"规划器已死"并撤销执行许可。
++    heartbeat_cb_group_ =
++        node_->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
++    heartbeat_timer_ = node_->create_wall_timer(
++        std::chrono::milliseconds(50),
++        [this]() {
++          data_disp_.header.stamp = node_->now();
++          data_disp_pub_->publish(data_disp_);
++        },
++        heartbeat_cb_group_);
++
+     exec_timer_ = node_->create_wall_timer(std::chrono::milliseconds(10),
+                                            std::bind(&SCANReplanFSM::execFSMCallback, this));
+     safety_timer_ = node_->create_wall_timer(std::chrono::milliseconds(50),
+@@ -124,6 +137,11 @@ namespace scan_planner
+         "self_inflation", rclcpp::QoS(1).reliable().transient_local());
+ 
+     // 三维足迹碰撞查询服务：运行期校验与规划器共用同一套判定
++    voxel_probe_srv_ = node_->create_service<scan_planner_msgs::srv::VoxelProbe>(
++        "voxel_probe",
++        std::bind(&SCANReplanFSM::handleVoxelProbe, this, std::placeholders::_1,
++                  std::placeholders::_2));
++
+     check_footprint_srv_ = node_->create_service<scan_planner_msgs::srv::CheckFootprint>(
+         "check_footprint",
+         std::bind(&SCANReplanFSM::handleCheckFootprint, this,
+@@ -869,9 +887,6 @@ namespace scan_planner
+     }
+ 
+     finishProcess();
+-
+-    data_disp_.header.stamp = node_->now();
+-    data_disp_pub_->publish(data_disp_);
+   }
+ 
+   void SCANReplanFSM::finishProcess()
+@@ -1188,6 +1203,49 @@ namespace scan_planner
+     RCLCPP_WARN(node_->get_logger(), "[clear-region] %s", response->message.c_str());
+   }
+ 
++  void SCANReplanFSM::handleVoxelProbe(
++      const std::shared_ptr<scan_planner_msgs::srv::VoxelProbe::Request> request,
++      std::shared_ptr<scan_planner_msgs::srv::VoxelProbe::Response> response)
++  {
++    auto map = planner_manager_->grid_map_;
++    if (!map)
++    {
++      response->in_map = false;
++      response->note = "grid map 未初始化";
++      return;
++    }
++    Eigen::Vector3d pos(request->position.x, request->position.y,
++                        request->position.z);
++    auto f = map->probeVoxelPublic(pos);
++    response->in_map = f.in_map;
++    response->idx_x = f.idx(0);
++    response->idx_y = f.idx(1);
++    response->idx_z = f.idx(2);
++    response->log_odds_raw = f.log_odds;
++    response->occupied_raw = f.occupied_raw;
++    response->unknown = f.unknown;
++    response->min_occupancy_log = f.min_occupancy_log;
++    response->clamp_min_log = f.clamp_min_log;
++    response->clamp_max_log = f.clamp_max_log;
++    response->count_hit = f.count_hit;
++    response->count_hit_and_miss = f.count_hit_and_miss;
++    response->is_ray_end = f.is_ray_end;
++    response->is_traversed = f.is_traversed;
++    response->inflate_count = f.inflate_count;
++    response->inflate_from_other = f.inflate_from_other;
++    response->inflate_source_world.x = f.inflate_src_idx(0) * map->resolutionPublic();
++    response->inflate_source_world.y = f.inflate_src_idx(1) * map->resolutionPublic();
++    response->inflate_source_world.z = f.inflate_src_idx(2) * map->resolutionPublic();
++    response->inflate_source_log_odds = f.inflate_src_log_odds;
++    response->sensor_origin.x = f.sensor_origin(0);
++    response->sensor_origin.y = f.sensor_origin(1);
++    response->sensor_origin.z = f.sensor_origin(2);
++    response->proj_points_cnt = f.proj_points_cnt;
++    response->raycast_num = f.raycast_num;
++    response->in_local_update_range = f.in_local_update_range;
++    response->note = f.inflate_src_found ? "inflate 来源已定位" : "";
++  }
++
+   void SCANReplanFSM::handleCheckFootprint(
+       const std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Request> request,
+       std::shared_ptr<scan_planner_msgs::srv::CheckFootprint::Response> response)
+diff --git a/src/scan_planner_msgs/CMakeLists.txt b/src/scan_planner_msgs/CMakeLists.txt
+index 861922e..a4b1aa8 100644
+--- a/src/scan_planner_msgs/CMakeLists.txt
++++ b/src/scan_planner_msgs/CMakeLists.txt
+@@ -12,6 +12,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
+   "msg/DataDisp.msg"
+   "srv/CheckFootprint.srv"
+   "srv/ClearRegion.srv"
++  "srv/VoxelProbe.srv"
+   DEPENDENCIES builtin_interfaces geometry_msgs std_msgs
+ )
+ 

@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+manda_3d_gate.py — 3D 模式专用准入检查（供 wait_ready.py 调用）
+
+为什么单独一个模块
+==================
+原有 wait_ready.py 的四段门控（话题/生命周期/TF/位姿记忆）只证明"节点都起来了"，
+它无法回答下面两个真正决定"能不能动车"的问题：
+
+  ① 定位到底对不对？
+     节点 ACTIVE、TF 有值、协方差很小，都可能发生在【AMCL 收敛到错误位姿】时。
+     2026-10-29 现场就是这样：σx=5 mm、σyaw=0.8°，但扫描端点离墙 0.15 m，
+     车体足迹净空 0.05 m（等于贴在墙里）。
+
+  ② 3D 障碍源到底有没有生效？
+     "插件写进 YAML" 和 "运行时真的订阅了 PointCloud2 并且体素层在更新"
+     是两件事。方案明确禁止把前者当后者。
+
+因此本模块提供两个独立检查，由 wait_ready.py 按开关选择性调用：
+
+  check_pose_quality()  扫描-地图拟合残差（判据：中位 < 0.06 m 且 <0.10m 占比 >80%）
+  check_3d_source()     代价图是否真的在订阅点云 + 体素层是否在更新
+
+设计约束
+========
+· 只读：不发布位姿、不发布速度、不改参数
+· 判据与 tools/check_scan_map_fit.py 保持一致，避免两套标准
+· 任何一项不满足都返回具体阻塞项，不返回笼统的"未就绪"
+"""
+
+import math
+import time
+
+import numpy as np
+
+from rclpy.qos import (
+    DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy,
+)
+from rclpy.time import Time
+
+from nav_msgs.msg import OccupancyGrid
+from sensor_msgs.msg import LaserScan, PointCloud2
+
+RELIABLE = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE,
+                      history=HistoryPolicy.KEEP_LAST)
+BEST_EFFORT = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT,
+                         history=HistoryPolicy.KEEP_LAST)
+LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                     durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                     history=HistoryPolicy.KEEP_LAST)
+
+# 与 tools/check_scan_map_fit.py 保持一致的判据
+POSE_MEDIAN_MAX = 0.06      # m
+POSE_GOOD_RATIO_MIN = 0.80  # 中位残差 < 0.10 m 的点占比
+
+
+def _spin(node, secs):
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        import rclpy
+        rclpy.spin_once(node, timeout_sec=0.1)
+
+
+def _get_once(node, msg_type, topic, qos, secs):
+    box = {}
+
+    def cb(m):
+        box['m'] = m
+
+    sub = node.create_subscription(msg_type, topic, cb, qos)
+    _spin(node, secs)
+    node.destroy_subscription(sub)
+    return box.get('m')
+
+
+def check_pose_quality(node, tf_buffer, timeout=20.0,
+                       median_max=POSE_MEDIAN_MAX,
+                       good_ratio_min=POSE_GOOD_RATIO_MIN):
+    """扫描-地图拟合残差。返回 (ok, 说明)。
+
+    判据来自 2026-10-29 事故复盘的权威结论：
+      · 协方差小 ≠ 定位对
+      · 必须用「扫描端点离最近占据格的距离」判
+    """
+    print('[5/6] 定位质量（扫描-地图拟合）…', flush=True)
+
+    scan = _get_once(node, LaserScan, '/scan', RELIABLE, timeout)
+    mp = _get_once(node, OccupancyGrid, '/map', LATCHED, 5.0)
+    if scan is None:
+        return False, '/scan 无数据（无法评估定位质量）'
+    if mp is None:
+        return False, '/map 无数据（无法评估定位质量）'
+
+    try:
+        tr = tf_buffer.lookup_transform('map', scan.header.frame_id, Time())
+    except Exception as exc:  # noqa: BLE001
+        return False, ('TF map->%s 不可达（%s）'
+                       % (scan.header.frame_id, str(exc)[:80]))
+
+    bx = tr.transform.translation.x
+    by = tr.transform.translation.y
+    q = tr.transform.rotation
+    byaw = math.atan2(2 * (q.w * q.z + q.x * q.y),
+                      1 - 2 * (q.y * q.y + q.z * q.z))
+
+    r = np.asarray(scan.ranges, dtype=np.float64)
+    ok = np.isfinite(r) & (r >= scan.range_min) & (r <= scan.range_max)
+    if ok.sum() < 30:
+        return False, ('/scan 有效点仅 %d 个（<30），无法评估定位质量；'
+                       '请先解决扫描数据质量' % int(ok.sum()))
+
+    ang = scan.angle_min + np.nonzero(ok)[0] * scan.angle_increment
+    lx = r[ok] * np.cos(ang)
+    ly = r[ok] * np.sin(ang)
+    wx = bx + math.cos(byaw) * lx - math.sin(byaw) * ly
+    wy = by + math.sin(byaw) * lx + math.cos(byaw) * ly
+
+    res = mp.info.resolution
+    ox = mp.info.origin.position.x
+    oy = mp.info.origin.position.y
+    arr = np.frombuffer(bytes(mp.data), dtype=np.int8).reshape(
+        mp.info.height, mp.info.width)
+    mask = arr >= 65
+    try:
+        from scipy.ndimage import distance_transform_edt
+        dt = distance_transform_edt(~mask) * res
+    except Exception:  # noqa: BLE001
+        return False, '缺少 scipy，无法计算距离场（pip install scipy）'
+
+    gx = np.floor((wx - ox) / res + 1e-9).astype(np.int64)
+    gy = np.floor((wy - oy) / res + 1e-9).astype(np.int64)
+    inb = (gx >= 0) & (gx < arr.shape[1]) & (gy >= 0) & (gy < arr.shape[0])
+    if inb.sum() < 30:
+        return False, '扫描点大多落在地图外（%d/%d）' % (int(inb.sum()), len(wx))
+
+    d = dt[gy[inb], gx[inb]]
+    med = float(np.median(d))
+    ratio = float((d < 0.10).mean())
+
+    # 车体足迹是否在墙里（比残差更直观的第二判据）
+    corners = [(0.365, 0.25), (0.365, -0.25), (-0.365, -0.25), (-0.365, 0.25)]
+    in_wall = 0
+    for cx, cy in corners:
+        vx = bx + math.cos(byaw) * cx - math.sin(byaw) * cy
+        vy = by + math.sin(byaw) * cx + math.cos(byaw) * cy
+        gxi = int(math.floor((vx - ox) / res + 1e-9))
+        gyi = int(math.floor((vy - oy) / res + 1e-9))
+        if 0 <= gxi < arr.shape[1] and 0 <= gyi < arr.shape[0] and arr[gyi, gxi] >= 65:
+            in_wall += 1
+
+    detail = ('位姿=(%.3f,%.3f,%.1f°) 中位残差=%.3f m(<0.10m 占比 %.1f%%) '
+              '参与点=%d 车体触墙角=%d/4'
+              % (bx, by, math.degrees(byaw), med, ratio * 100, int(inb.sum()), in_wall))
+
+    problems = []
+    if med >= median_max:
+        problems.append('中位残差 %.3f ≥ %.3f m' % (med, median_max))
+    if ratio < good_ratio_min:
+        problems.append('<0.10m 占比 %.1f%% < %.0f%%' % (ratio * 100, good_ratio_min * 100))
+    if in_wall:
+        problems.append('车体 %d/4 角在墙里' % in_wall)
+
+    if problems:
+        print('  ❌ ' + detail, flush=True)
+        return False, '定位不可信：' + '；'.join(problems) + \
+            '  → 排查：python3 tools/airy/diag_loc_residual.py'
+    print('  ✅ ' + detail, flush=True)
+    return True, ''
+
+
+def check_3d_source(node, cloud_topics=('/rslidar_points',),
+                    costmap_topics=('/local_costmap/costmap',
+                                    '/global_costmap/costmap'),
+                    voxel_topic='/local_costmap/voxel_grid',
+                    timeout=15.0):
+    """3D 障碍源是否真的生效。返回 (ok, 说明)。
+
+    三层验证，缺一不算通过：
+      ① 点云话题有发布者且有【代价图节点】在订阅（不是"总订阅者数>0"）
+      ② 体素层输出话题存在且在更新（说明 VoxelLayer 真的在跑）
+      ③ 代价图话题有发布者
+    """
+    print('[6/6] 3D 障碍源（点云 → 代价图）…', flush=True)
+
+    # ① 谁在订阅点云
+    costmap_nodes = set()
+    for t in costmap_topics:
+        try:
+            for i in node.get_publishers_info_by_topic(t):
+                ns = (i.node_namespace or '/').rstrip('/')
+                costmap_nodes.add((ns + '/' + i.node_name) if ns else '/' + i.node_name)
+        except Exception:  # noqa: BLE001
+            pass
+
+    hits = []
+    for t in cloud_topics:
+        try:
+            subs = node.get_subscriptions_info_by_topic(t)
+        except Exception:  # noqa: BLE001
+            subs = []
+        names = set()
+        for i in subs:
+            ns = (i.node_namespace or '/').rstrip('/')
+            names.add((ns + '/' + i.node_name) if ns else '/' + i.node_name)
+        inter = names & costmap_nodes
+        if inter:
+            hits.append('%s ← %s' % (t, ','.join(sorted(inter))))
+        else:
+            print('  ⚠ %s 的订阅者中【没有】代价图节点' % t, flush=True)
+            print('     订阅者=%s' % (sorted(names) if names else '（无）'), flush=True)
+            print('     代价图节点=%s' % (sorted(costmap_nodes) if costmap_nodes
+                                          else '（未发现）'), flush=True)
+
+    if not hits:
+        return False, ('3D 点云未被代价图订阅：请确认 param_manda.yaml 中 '
+                       'observation_sources 含 "cloud" 且已重启导航')
+
+    # ② 体素层是否在更新
+    n_vox = 0
+
+    def _cb(_m):
+        nonlocal n_vox
+        n_vox += 1
+
+    sub = node.create_subscription(PointCloud2, voxel_topic, _cb, BEST_EFFORT)
+    _spin(node, min(timeout, 8.0))
+    node.destroy_subscription(sub)
+    if n_vox == 0:
+        return False, ('%s 无数据：VoxelLayer 未在发布体素'
+                       '（检查 publish_voxel_map 或局部图是否启用）' % voxel_topic)
+
+    print('  ✅ 点云已被代价图订阅：%s' % '; '.join(hits), flush=True)
+    print('  ✅ 体素层在更新：%s 收到 %d 帧' % (voxel_topic, n_vox), flush=True)
+    return True, ''

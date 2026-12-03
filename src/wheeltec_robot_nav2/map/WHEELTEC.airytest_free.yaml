@@ -1,0 +1,31 @@
+# ============================================================
+# ★★★ 静止测试地图（含已观测空闲） —— 仍不可用于全场导航 ★★★
+# ------------------------------------------------------------
+# 来源：runtime/airy_maps/airy_static_test/airy_static_test.pcd
+#       （FAST-LIO2 单次静止建图，车未移动）
+# 本轮改动：原版只有 占据/未知 两值（未知 93.1%）；现增加"已观测空闲"，
+#           由 2D 射线投射得出（从传感器原点向每个 z 带内点画射线，
+#           路径格记空闲；终点由 min_points 判占据；其余仍为未知）。
+# 结果：占据 6.86% / 已观测空闲 59.75% / 未知 33.39%
+#
+# 坐标依据（★ 不是猜的）：
+#   FAST-LIO 本机公式 laserMapping.cpp:173
+#     p_global = rot * (offset_R_L_I * p_body + offset_T_L_I) + pos
+#   InitState 里 rot/pos 未显式赋值（IMU_Processing.hpp:195 被注释掉）
+#   ⇒ camera_init 原点 = 建图起始时刻 state.pos=0 对应的物理点。
+#   当前 extrinsic_T=[0,0,0] / extrinsic_R=I ⇒ lio_body 与雷达光学中心重合
+#   ⇒ **camera_init 原点 = 建图起始时刻的雷达光学中心**，不是 base_footprint。
+#   URDF(manda.xacro): laser_link = base_link + (0.262, 0, 0.3716)
+#   ⇒ base_footprint 在建图起点的地图坐标 = (-0.262, 0)
+#   故初始位姿应发 (-0.262, 0, 0)，不是 (0,0,0)。
+#
+# 回退：manda.env 的 MANDA_MAP_FILE 改回 WHEELTEC.yaml
+# ============================================================
+# 由 manda airymap_group.py 生成，与同目录 .pcd 共用坐标系
+image: WHEELTEC.airytest_free.pgm
+mode: trinary
+resolution: 0.050000
+origin: [-3.350000, -4.100000, 0.000000]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

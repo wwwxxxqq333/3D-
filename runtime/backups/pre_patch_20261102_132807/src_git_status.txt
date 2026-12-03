@@ -1,0 +1,67 @@
+ M "ROS2-V5.0(humble)\345\270\270\347\224\250\346\214\207\344\273\244.txt"
+ M fast_lio/rviz/fastlio.rviz
+ M manda_bringup/CMakeLists.txt
+ M manda_bringup/rviz/manda_nav.rviz
+ M manda_bringup/scripts/install_systemd.sh
+ M manda_bringup/scripts/manda-localization.sh
+ M manda_bringup/scripts/manda.py
+ M manda_bringup/scripts/manda_modes.py
+ M manda_bringup/systemd/manda-localization.service
+ M manda_description/launch/bringup_all.launch.py
+ M navigation2-humble/nav2_bringup/rviz/nav2_default_view.rviz
+ M navigation2-humble/nav2_bringup/rviz/nav2_namespaced_view.rviz
+ M turn_on_wheeltec_robot_01/CMakeLists.txt
+ M turn_on_wheeltec_robot_01/config/ekf.yaml
+ M turn_on_wheeltec_robot_01/config/manda_param.yaml
+ M turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/manda_can_bridge.h
+ M turn_on_wheeltec_robot_01/package.xml
+ M turn_on_wheeltec_robot_01/src/main.cpp
+ M turn_on_wheeltec_robot_01/src/manda_can_bridge.cpp
+ M waypoint_action_publisher/CMakeLists.txt
+ M waypoint_action_publisher/launch/waypoint_navigator.launch.py
+ M waypoint_action_publisher/package.xml
+ M waypoint_action_publisher/src/json_nav_action_publisher.cpp
+ M waypoint_action_publisher/src/position_recorder.cpp
+ M waypoint_action_publisher/waypoints/current_position.json
+ M wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
+ M wheeltec_robot_nav2/behavior_trees/navigate_forward_backup.xml
+ M wheeltec_robot_nav2/behavior_trees/navigate_through_poses_ackermann.xml
+ M wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+ M wheeltec_robot_nav2/map/WHEELTEC.pgm
+ M wheeltec_robot_nav2/map/WHEELTEC.yaml
+ M wheeltec_robot_nav2/param/wheeltec_params/param_manda.yaml
+ M wheeltec_robot_nav2/rviz/wheeltec.rviz
+ M wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
+ M wheeltec_rviz2/rviz/wheeltec.rviz
+ M wit_ros2_imu/launch/rviz_and_imu.launch.py
+ M wit_ros2_imu/launch/wit_imu.launch.py
+?? manda_bringup/launch/full_task.launch.py
+?? manda_bringup/scripts/nav_bringup_gate.py
+?? manda_bringup/scripts/wait_nav_services_gone.py
+?? manda_bringup/systemd/can0-activate.service
+?? manda_bringup/systemd/manda-localization-watchdog.service
+?? manda_collision_check/
+?? manda_controller_plugins/
+?? manda_motion_interfaces/
+?? manda_multimode_navigation/
+?? turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/bridge_guard.h
+?? turn_on_wheeltec_robot_01/include/turn_on_wheeltec_robot_01/motion_policy.h
+?? turn_on_wheeltec_robot_01/scripts/
+?? turn_on_wheeltec_robot_01/test/
+?? waypoint_action_publisher/include/
+?? waypoint_action_publisher/scripts/
+?? waypoint_action_publisher/src/build/
+?? waypoint_action_publisher/src/install/
+?? waypoint_action_publisher/src/log/
+?? waypoint_action_publisher/test/
+?? waypoint_action_publisher/waypoints/backups/current_position_10pt_20261026-1830.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261027-155638.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261027-155712.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261027-155745.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261027-155906.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261029-174000.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261029-174100.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261029-174142.json
+?? waypoint_action_publisher/waypoints/backups/current_position_20261029-174203.json
+?? waypoint_action_publisher/waypoints/backups/door_test_10pt_20261026-1830.json
+?? waypoint_action_publisher/waypoints/backups/door_test_testonly_20261026.json

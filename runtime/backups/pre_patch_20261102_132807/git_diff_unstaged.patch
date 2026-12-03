@@ -1,0 +1,173 @@
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc
+deleted file mode 120000
+index b7a370fa..00000000
+--- a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc
+new file mode 100644
+index 00000000..99c6c3fb
+Binary files /dev/null and b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/robot_mode_description.launch.cpython-310.pyc differ
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc
+deleted file mode 120000
+index 439ac65c..00000000
+--- a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc
+new file mode 100644
+index 00000000..5e182896
+Binary files /dev/null and b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/turn_on_wheeltec_robot_01.launch.cpython-310.pyc differ
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc
+deleted file mode 120000
+index b039851d..00000000
+--- a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc
+new file mode 100644
+index 00000000..a48c3211
+Binary files /dev/null and b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_ekf.launch.cpython-310.pyc differ
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc
+deleted file mode 120000
+index 8dcc6f4a..00000000
+--- a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc
+new file mode 100644
+index 00000000..d363c98f
+Binary files /dev/null and b/install/turn_on_wheeltec_robot_01/share/turn_on_wheeltec_robot_01/launch/__pycache__/wheeltec_lidar.launch.cpython-310.pyc differ
+diff --git a/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc b/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc
+deleted file mode 120000
+index 13cd4f55..00000000
+--- a/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/wheeltec_robot_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc b/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc
+new file mode 100644
+index 00000000..d95a2ba9
+Binary files /dev/null and b/install/wheeltec_nav2/share/wheeltec_nav2/launch/__pycache__/save_map.launch.cpython-310.pyc differ
+diff --git a/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc b/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc
+deleted file mode 120000
+index 5ba8d385..00000000
+--- a/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc
++++ /dev/null
+@@ -1 +0,0 @@
+-/nvme/sunrise/manda_cpy/src/wheeltec_robot_slam/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc
+\ No newline at end of file
+diff --git a/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc b/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc
+new file mode 100644
+index 00000000..5a5ee4a0
+Binary files /dev/null and b/install/wheeltec_slam_toolbox/share/wheeltec_slam_toolbox/launch/__pycache__/online_async_launch.cpython-310.pyc differ
+diff --git a/install/wit_ros2_imu/share/wit_ros2_imu/__pycache__/wit_imu.launch.cpython-310.pyc b/install/wit_ros2_imu/share/wit_ros2_imu/__pycache__/wit_imu.launch.cpython-310.pyc
+index 025d6045..677b7e88 100644
+Binary files a/install/wit_ros2_imu/share/wit_ros2_imu/__pycache__/wit_imu.launch.cpython-310.pyc and b/install/wit_ros2_imu/share/wit_ros2_imu/__pycache__/wit_imu.launch.cpython-310.pyc differ
+diff --git a/src/waypoint_action_publisher/waypoints/current_position.json b/src/waypoint_action_publisher/waypoints/current_position.json
+index e46ba88b..e69de29b 100644
+--- a/src/waypoint_action_publisher/waypoints/current_position.json
++++ b/src/waypoint_action_publisher/waypoints/current_position.json
+@@ -1,49 +0,0 @@
+-{
+-  "position": [
+-    {
+-      "enable_refine": true,
+-      "pitch": 0.0,
+-      "roll": 0.0,
+-      "x": 0.9054241655422629,
+-      "y": 2.356374241469304,
+-      "yaw": 1.6322558179920974,
+-      "z": 0.0
+-    },
+-    {
+-      "enable_refine": true,
+-      "pitch": 0.0,
+-      "roll": 0.0,
+-      "x": 0.5639914763006642,
+-      "y": -1.0103422691798696,
+-      "yaw": -1.5837627628548079,
+-      "z": 0.0
+-    },
+-    {
+-      "enable_refine": true,
+-      "pitch": 0.0,
+-      "roll": 0.0,
+-      "x": 6.112015444812715,
+-      "y": 4.272938997222933,
+-      "yaw": 1.5349447148467783,
+-      "z": 0.0
+-    },
+-    {
+-      "enable_refine": true,
+-      "pitch": 0.0,
+-      "roll": 0.0,
+-      "x": 6.591783543532988,
+-      "y": 2.7713471709526267,
+-      "yaw": -1.6148507915018633,
+-      "z": 0.0
+-    },
+-    {
+-      "enable_refine": true,
+-      "pitch": 0.0,
+-      "roll": 0.0,
+-      "x": 2.366390985143117,
+-      "y": -0.08069734162168021,
+-      "yaw": 3.115794852016048,
+-      "z": 0.0
+-    }
+-  ]
+-}
+\ No newline at end of file
+diff --git a/src/wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml b/src/wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
+index 176de1a3..f6f04134 100755
+--- a/src/wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
++++ b/src/wheeltec_lidar_ros2_01/lslidar_ros2/lslidar_driver/config/lslidar_x10.yaml
+@@ -22,7 +22,7 @@ x10:
+       enable_noise_filter: false  # 是否开启孤立噪点滤波 N10Plus不生效
+       N10Plus_hz: 10              # N10Plus雷达扫描频率 [6,12]
+       min_range: 0.15             # 雷达扫描最小距离 小于该值的点将被过滤(m)
+-      max_range: 50.0             # 雷达扫描最大距离 大于该值的点将被过滤(m)
++      max_range: 25.0             # 雷达扫描最大距离 大于该值的点将被过滤(m)
+       #不屏蔽角度时 都为0    可以屏蔽单个角度或者多个角度
+       #对应位置的角度左值和角度右值之间为屏蔽掉的角度，左值和右值数量必须相等
+       #angle_disable_min: [-6000,12000]      #雷达扫描最小角度裁剪 单位 0.01°
+diff --git a/src/wheeltec_robot_nav2/map/WHEELTEC.pgm b/src/wheeltec_robot_nav2/map/WHEELTEC.pgm
+index 82f0772e..c91e1ef3 100644
+Binary files a/src/wheeltec_robot_nav2/map/WHEELTEC.pgm and b/src/wheeltec_robot_nav2/map/WHEELTEC.pgm differ
+diff --git a/src/wheeltec_robot_nav2/map/WHEELTEC.yaml b/src/wheeltec_robot_nav2/map/WHEELTEC.yaml
+index 4e68797a..8a842cf2 100644
+--- a/src/wheeltec_robot_nav2/map/WHEELTEC.yaml
++++ b/src/wheeltec_robot_nav2/map/WHEELTEC.yaml
+@@ -1,7 +1,7 @@
+ image: WHEELTEC.pgm
+ mode: trinary
+ resolution: 0.05
+-origin: [-2.67, -12.7, 0]
++origin: [-16.3, -19.2, 0]
+ negate: 0
+ occupied_thresh: 0.65
+ free_thresh: 0.196
+\ No newline at end of file
+diff --git a/src/wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml b/src/wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
+index 982f0272..21309a29 100755
+--- a/src/wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
++++ b/src/wheeltec_robot_slam/wheeltec_slam_toolbox/config/mapper_params_online_async.yaml
+@@ -28,7 +28,7 @@ slam_toolbox:
+     transform_publish_period: 0.05 # manda: 20Hz, 解决 map 坐标系下点云断裂问题
+     map_update_interval: 5.0
+     resolution: 0.05
+-    max_laser_range: 20.0 # 恢复全向量程, 适配 M10 雷达远距离
++    max_laser_range: 25.0 # 雷达最大使用范围（m）
+     minimum_laser_range: 0.2 # manda: 过滤近距离噪声
+     minimum_time_interval: 0.5
+     transform_timeout: 0.5 # manda: 放宽 TF 等待, 避免算力波动时丢弃雷达帧

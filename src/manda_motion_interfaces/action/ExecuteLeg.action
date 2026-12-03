@@ -1,0 +1,68 @@
+# 执行一段（当前真实位姿 → 任务目标）的多模式动作
+#
+# 与 CrabToPose 不同：本动作可以使用 01 阿克曼 / 02 横移 / 04 原地旋转
+# 的全部组合，由内部多模式协调器选择并执行。
+# 该接口不在 Nav2 BT 内，属于任务层；调用者必须确保 Nav2 目标已取消。
+
+# 目标位置（map 系）
+geometry_msgs/PoseStamped target
+# 任务最终朝向（map 系绝对 yaw，rad）。到达位置后必须收敛到这个朝向。
+float64 task_yaw
+# 允许的最大平移/行驶速度 (m/s)，0 = 用节点默认
+float64 max_speed
+# 总超时（秒），0 = 用节点默认
+float64 timeout_sec
+# 是否允许使用 0x02 横移（现场未标定 VCU 转向起步行为时应传 false）
+bool allow_crab
+# 评估用起点（2026-10-27 新增，向后兼容）
+# ------------------------------------------------------------
+# 默认 use_start=false：用实时 TF 位姿作为起点（与之前完全一致）。
+# use_start=true 时用下面的 start 作为起点，**仅用于评估/验证**：
+#   · 不改变运动起点 —— 真机执行时仍从实际位置出发；
+#   · 目的是能回答"假如车停在第三点位姿，这一段走得通吗"，
+#     而不必真的把车开过去（现场验证 3→4 时必须具备）。
+# 若 use_start=true 而 dry_run=false，协调器会拒绝执行（防止
+# 用不真实起点规划却在真实位置动车的危险组合）。
+bool use_start
+geometry_msgs/PoseStamped start
+---
+uint8 SUCCESS                 = 0
+uint8 ERR_INVALID_GOAL        = 1
+uint8 ERR_NO_CANDIDATE        = 2
+uint8 ERR_NAV_FAILED          = 3
+uint8 ERR_CRAB_FAILED         = 4
+uint8 ERR_ROTATE_FAILED       = 5
+uint8 ERR_TIMEOUT             = 6
+uint8 ERR_CANCELED            = 7
+uint8 ERR_ESTOP               = 8
+uint8 ERR_START_UNPLANNABLE   = 9
+# 阿克曼执行途中判定卡住（无进展/振荡）：已取消跟踪并确认停稳，
+# 协调器会据此用真实位姿重新评估三模式候选。
+uint8 ERR_NAV_STALLED         = 10
+# 动作序列结束且已停稳，但最终位置/yaw验收未通过；这是可由航点层
+# 在安全交接后做有限末端修正的唯一执行失败类型。
+uint8 ERR_FINAL_TOLERANCE     = 11
+
+# 失败根因来源；result_code 是 ExecuteLeg 的总体结果，下面字段保留
+# 被协调器包装的底层动作原因，便于上层可靠区分容差与执行故障。
+uint8 FAILURE_SOURCE_NONE          = 0
+uint8 FAILURE_SOURCE_LEG_EXECUTOR  = 1
+uint8 FAILURE_SOURCE_CRAB_TO_POSE  = 2
+
+uint8 result_code
+string message
+geometry_msgs/PoseStamped final_pose
+int32 candidate_id
+uint8 failure_source
+uint8 cause_code
+---
+# 阶段名：评估 / 停车 / 获取执行权 / 请求模式 / 阿克曼 / 横移 / 旋转 / 收尾
+string phase
+# 候选编号 + 动作序列，例如 "B:[turn=+90.0][crab=1.42][turn=-90.0]"
+int32 candidate_id
+string action_sequence
+int32 actions_done
+int32 actions_total
+float64 progress              # 0..1
+float64 position_error
+float64 yaw_error

@@ -1,0 +1,14 @@
+# 隔离开发域：只版本化源码/配置/测试/工具，构建与产物不进库
+ws/build/
+ws/install/
+ws/log/
+deps/
+logs/
+cartography/
+__pycache__/
+*.pyc
+*.pickle
+*.pcd
+tests/out/
+backups/
+*.patch

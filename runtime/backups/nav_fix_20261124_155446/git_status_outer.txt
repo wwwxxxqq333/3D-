@@ -1,0 +1,5 @@
+ M src/manda_bringup/scripts/manda_3d_gate.py
+ M tools/airy/diag_loc_residual.py
+?? tools/map_start_cell_probe.py
+?? tools/self_echo_probe.py
+?? tools/tf_health_probe.py

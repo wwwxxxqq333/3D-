@@ -1,0 +1,49 @@
+# 受控横移/斜移到位（0x02 + 0x402 的 Vx/Vy，Vz 恒 0）
+#
+# 拒绝"横移几秒"式开环接口：必须给目标位姿，执行器用实时位姿闭环。
+
+# 目标位置（map 系；yaw 字段被忽略，用 keep_yaw）
+geometry_msgs/PoseStamped target
+# 平移期间保持的车身朝向（map 系绝对 yaw，rad）
+float64 keep_yaw
+# 平移合速度上限 (m/s)，0 = 用节点默认
+float64 max_speed
+# 动作超时（秒），0 = 用节点默认
+float64 timeout_sec
+# 是否要求 0x102 四轮转角到位后才允许起步
+bool require_wheel_ready
+---
+uint8 SUCCESS                = 0
+uint8 ERR_INVALID_GOAL       = 1
+uint8 ERR_NO_TF              = 2
+uint8 ERR_NO_COSTMAP         = 3
+uint8 ERR_COLLISION          = 4
+uint8 ERR_NOT_STOPPED        = 5
+uint8 ERR_OWNER_BUSY         = 6
+uint8 ERR_MODE_REJECTED      = 7
+uint8 ERR_MODE_TIMEOUT       = 8
+uint8 ERR_WHEEL_NOT_READY    = 9
+uint8 ERR_YAW_DRIFT          = 10
+uint8 ERR_NO_PROGRESS        = 11
+uint8 ERR_TIMEOUT            = 12
+uint8 ERR_CANCELED           = 13
+uint8 ERR_ESTOP              = 14
+# 运动保护（motion_guard）已锁存/未就绪：拒绝开始或立即中止。
+# 与 ERR_NO_COSTMAP 区分：后者是地图源真的停了；本码表示导航栈被保护会
+# PAUSE 导致局部代价图停发，根因在定位保护，不是代价图本身。
+uint8 ERR_MOTION_LATCHED     = 15
+
+uint8 result_code
+string message
+geometry_msgs/PoseStamped final_pose
+float64 position_error
+float64 yaw_error
+---
+geometry_msgs/PoseStamped current_pose
+float64 position_error
+float64 yaw_error
+float64 remaining_distance
+float64 progress
+float64 min_clearance
+uint8 actual_mode
+string phase

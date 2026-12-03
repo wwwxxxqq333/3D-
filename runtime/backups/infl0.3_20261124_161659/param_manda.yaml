@@ -1,0 +1,1454 @@
+amcl:
+  ros__parameters:
+    use_sim_time: False
+    alpha1: 0.4   #里程计的旋转估计中来自旋转的预期过程噪声
+    alpha2: 0.2   #里程计的旋转估计中来自平移的预期过程噪声
+    alpha3: 0.2  #里程计的翻译估计中来自translation的预期过程噪声
+    alpha4: 0.4  #里程计的平移估计中因旋转而产生的预期过程噪声
+    alpha5: 0.2  #仅适用于 Omni 型号：translation噪音
+    # ★ 2026-10-26：启用 OmniMotionModel 后本项才真正生效。
+    #   含义：平移过程本身带来的平移不确定度。横移（Vy≠0）时里程计在
+    #   车体 Y 方向也有真实位移，若沿用差速模型，AMCL 会把这段位移当成
+    #   "横向不可能发生"直接丢弃/极小概率 → 表现为"车横着走了、定位跟不上"。
+    #   现值 0.2 是沿用官方默认的起点，必须用实测（尺量位移 vs /odom_combined
+    #   vs /amcl_pose）重新标定；标定前不要把验收容差放大来"吸收"误差。
+    base_frame_id: "base_footprint" #机器人底座框架 
+    introspection_mode: "disabled" #启用调试模式，这将发布额外的调试信息 
+    beam_skip_distance: 0.5         #忽略似然场模型中大多数粒子不同意的光束。考虑跳过的最大距离（米）
+    beam_skip_error_threshold: 0.9  #由于收敛性不好，未匹配地图后强制进行完全更新的光束百分比
+    beam_skip_threshold: 0.3        #需要跳过的光束的百分比。
+    do_beamskip: false              #是否在似然场模型中进行波束跳跃
+    global_frame_id: "map"          #定位系统发布的坐标框架的名称
+    lambda_short: 0.1               #模型 z_short 部分的指数衰减参数
+    laser_likelihood_max_dist: 2.0  #在地图上进行障碍物膨胀的最大距离，用于似然场模型
+    laser_max_range: 20.0           #要考虑的最大扫描范围（manda: 100->20, 雷达量程50但室内20m外多为噪点/玻璃）
+    laser_min_range: -1.0           #要考虑的最小扫描范围，-1.0 将导致使用激光报告的最小范围
+    laser_model_type: "likelihood_field" #使用哪种模型，
+    #beam、likelihood_field 或 unlikely_field_prob。与 unlikely_field 相同，但如果启用，则包含 beamskip 功能
+    max_beams: 120                  #更新过滤器时每次扫描要使用多少个均匀分布的光束（manda: 60->120, 一帧1000点用60束偏少）
+    max_particles: 2000             #允许的最大粒子数
+    min_particles: 500              #允许的最小粒子数
+    odom_frame_id: "odom_combined"  #使用哪个框架进行里程计
+    pf_err: 0.05                    #粒子过滤器群体误差
+    pf_z: 0.99                      #粒子过滤器群体密度
+    recovery_alpha_fast: 0.0        #快速平均权重过滤器的指数衰减率，用于决定何时通过添加随机姿势进行恢复。
+    recovery_alpha_slow: 0.0        #慢速平均权重过滤器的指数衰减率，用于决定何时通过添加随机姿势进行恢复。
+    resample_interval: 1            #重采样之前所需的过滤器更新次数
+    robot_model_type: "nav2_amcl::OmniMotionModel" #插件类的完全限定类型。
+    # ★ 2026-10-26 由 DifferentialMotionModel 改为 OmniMotionModel ★
+    # ------------------------------------------------------------
+    # 为什么必须改：本车 0x02 模式下会真实发生横向平移（Vy≠0）。
+    #   差速模型（DifferentialMotionModel）按"两轮差速、不可能横移"传播粒子，
+    #   里程计里的 Y 位移会被当成噪声丢弃 ⇒ 横移时定位滞后/不收玫。
+    #   OmniMotionModel 按全向底盘传播（含 alpha5 横向平移噪声）。
+    # 为什么它可以和"阿克曼正常行驶"共存：
+    #   AMCL 的 Omni 是【定位的里程计运动模型】，不是控制器。
+    #   正常导航仍然用 MPPI 的 Ackermann 约束（motion_model: "Ackermann"），
+    #   本项只影响粒子如何随里程计传播，不回放、不改变底盘限幅。
+    # 必须回归的五类动作（现场离线/dry-run 后可先做仿真或低速）：
+    #   直行 / 阿克曼转弯 / 纯横移 / 斜移 / 原地旋转
+    # 若现场发现定位反而变差（例如纯阿克曼下粒子扩散过大）：
+    #   先把 alpha1~alpha4 按实测回调，不要直接退回差速模型 ——
+    #   退回会让横移彻底失去定位支撑。
+    # 回滚方式：本行改回 "nav2_amcl::DifferentialMotionModel"（仅在确认不启用 0x02 时）。
+    # 注意：two_d_mode=true 与横移无关，仍然保留（平面运动）。
+    # 不改动已标定的 IMU 方向与 yaw 约定；不通过重置地图原点掩盖误差。
+    save_pose_rate: 0.5             #将最后估计的姿势和协方差存储到参数服务器的最大速率（Hz）
+    sigma_hit: 0.2                 #模型的 z_hit 部分中使用的高斯模型的标准差
+    tf_broadcast: true              #将其设置为 false 以防止 amcl 发布全局框架和里程计框架之间的变换
+    transform_tolerance: 1.0        #发布转换的容差
+    update_min_a: 0.10             #执行过滤器更新之前需要进行旋转运动（manda: 0.2->0.10, 11.5°->5.7°, 缩短"先漂再跳回"的台阶）
+    update_min_d: 0.10             #执行过滤器更新之前需要进行平移运动（manda: 0.25->0.10, 25cm->10cm）
+    z_hit: 0.5                      #模型的 z_hit 部分的混合权重，所有使用的 z 权重之和必须为 1。
+    z_max: 0.05                    #模型的 z_max 部分的混合权重，所有使用的 z 权重之和必须为 1。
+    z_rand: 0.5                   #模型的 z_rand 部分的混合权重，所有使用的 z 权重之和必须为 1。
+    z_short: 0.05                   #模型中 z_short 部分的混合权重，所有使用的 z 权重之和必须为 1。
+    scan_topic: scan                #要订阅的激光雷达
+    map_topic: map
+    first_map_only: False
+
+    # Initial Pose
+    # pose_memory 接入：禁止 AMCL 每次启动自动使用写死的零点初始位姿。
+    # 启动后由 pose_memory 核对地图指纹/坐标系并恢复上次位姿；首次仍可在 RViz
+    # 用 2D Pose Estimate 人工初始化。always_reset_initial_pose 保证定位重置时
+    # 仍必须由 pose_memory 或人工提供初值，而不是沿用上一次的估计。
+    set_initial_pose: False
+    always_reset_initial_pose: True
+    initial_pose.x: 0.0
+    initial_pose.y: 0.0
+    initial_pose.z: 0.0
+    initial_pose.yaw: 0.0
+
+amcl_map_client:
+  ros__parameters:
+    use_sim_time: False
+
+amcl_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: False
+    transform_tolerance: 0.1 #变换容差
+    goal_reached_tol: 0.25 #接受姿势作为目标的容忍度(m)
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: /odom_combined
+    # manda V2.17: 行为树为阿克曼专用版本。
+    # 规划器/控制器各一个, 运动能力也只有一个 (0x01 前后轮阿克曼)。
+    # 早期版本曾同时配置 ForwardPlanner(DUBIN) + ManeuverPlanner(REEDS_SHEPP)
+    # 期望自动切换, 实际并未切换, 既增大了配置面也掩盖了真问题。
+    # 行为树放在本工作区自己的包里 (wheeltec_robot_nav2/behavior_trees/),
+    # 由该包 CMakeLists.txt 的 install(DIRECTORY ... behavior_trees) 安装。
+    # 配合 --symlink-install, 改 XML 后无需重新 colcon build 即生效。
+    default_nav_to_pose_bt_xml: "/nvme/sunrise/manda_cpy/install/wheeltec_nav2/share/wheeltec_nav2/behavior_trees/navigate_forward_backup.xml"
+    # manda V2.17: 单点 BT 与多点 BT 必须分开!
+    # ------------------------------------------------------------
+    # 两者黑板变量与动作类型不同, 不能混用:
+    #   单点 NavigateToPose   : <ComputePathToPose       goal="{goal}"   .../>
+    #   多点 NavigateThrough  : <ComputePathThroughPoses goals="{goals}" .../>
+    # 之前为了绕过 bt_navigator 激活失败, 曾把 through_poses 也指向单点 BT。
+    # 那样虽然能激活, 但真正调用 /navigate_through_poses 时会执行错误。
+    #
+    # 本工作区实测: nav2_waypoint_cycle/waypoint_cycle.py 只订阅
+    # "navigate_to_pose/_action/status", 即只用单点接口, 多点暂不会用到。
+    #
+    # manda V2.17: 挂载阿克曼版多点导航 BT
+    # ------------------------------------------------------------
+    # 为何必须显式指定: bt_navigator 激活时会加载本参数指向的 BT。
+    #   若不设置, 会回退到官方默认的
+    #   navigate_through_poses_w_replanning_and_recovery.xml ——
+    #   那个 BT 里含 <Spin spin_dist="1.57"/>。当前参数显式注册
+    #   spin，并由恢复 BT 负责在碰撞检查通过后调用它，避免因默认
+    #   BT 与行为插件列表不一致而在激活期报错。
+    # ============================================================
+    default_nav_through_poses_bt_xml: "/nvme/sunrise/manda_cpy/install/wheeltec_nav2/share/wheeltec_nav2/behavior_trees/navigate_through_poses_ackermann.xml"
+    # manda V2.20 (2026-09-17): 10 -> 50 (100Hz -> 20Hz) —— 降 CPU 占用
+    #   日志里大量 "Behavior Tree tick rate 100.00 was exceeded!"
+    #   说明 BT 以 100Hz 空转, 而本机 (aarch64 工控机) 已被 MPPI 吃满
+    #   ("Control loop missed its desired rate of 20Hz" 累计 242 次)。
+    #   50ms=20Hz 与 controller_frequency 一致, 足够跟手, 把 CPU 让给 MPPI。
+    bt_loop_duration: 50        #BT 执行每次迭代的持续时间（以毫秒为单位）
+
+    # ★ 2026-10-28: 20 -> 500（现场连续两次 ABORTED 事故驱动，必读）★
+    # ------------------------------------------------------------
+    # 事故现象（18:34 与 18:38 两次，均停在 position_1→position_2）：
+    #   车以 0.199 m/s 正常行驶，进度 3.37→1.86 m，底盘无急停无模式拒绝，
+    #   MPPI 无碰撞报错、AMCL 全程正常、规划器事后查询 0.286 s 就能成功，
+    #   却在 received a goal 之后仅 10 秒突然 ABORTED。
+    #
+    # 时间线铁证（epoch 1793183711~1793183721）：
+    #   721.970 local_costmap: Received request to clear entirely ← 恢复第1步
+    #   721.989 controller_server: Goal was canceled            ← 仅隔 19.1 ms
+    #   721.991 json_waypoint_navigator: Nav2 报告失败: ABORTED
+    #   且 planner_server 日志里 "clear" 出现 0 次（该日志是 RCLCPP_INFO 级，
+    #   必打印）⇒ 【清全局代价图从未被调用】，外层 <Sequence name="ClearAndRetry">
+    #   在第 1 步之后就被杀掉了。
+    #
+    # 根因（源码）：
+    #   bt_action_server_impl.hpp:112
+    #     blackboard_->set<milliseconds>("server_timeout", default_server_timeout_);
+    #   bt_service_node.hpp check_future():
+    #     时间用完 → RCLCPP_WARN("Node timed out while executing service call")
+    #                → return BT::NodeStatus::FAILURE
+    #   bt_action_node.hpp:206（同一预算，作用于 FollowPath/ComputePathToPose）:
+    #     if (elapsed < server_timeout_) return RUNNING;
+    #     RCLCPP_WARN("Timed out while waiting for action server to acknowledge")
+    #     → return BT::NodeStatus::FAILURE
+    #
+    #   ⇒ 20 ms 只够"服务在图上能应答"，不够"清一张 219×535 的全局代价图"。
+    #     本机 6 核 A78AE 同时跑定位侧 13 进程 + nav2 8 进程，
+    #     CPU 被 MPPI 吃满（日志反复 "Control loop missed its desired rate"），
+    #     一次全局清图轻松超过 20 ms。实测 19.1 ms 恰好卡在这个预算上。
+    #
+    # 取值依据：
+    #   · 500 ms = 25 倍于原值，覆盖清全局代价图 + DDS 往返 + CPU 抢占；
+    #   · 仍是 bt_loop_duration(50ms) 的 10 倍，不会把真故障拖成"假活"；
+    #   · 正常情况 goal 确认在几 ms 内完成，本值【不引入任何延迟】，
+    #     只是"愿意等多久才判失败"，不改变导航行为。
+    #   ⚠ 不要为了"避免误判"把本值设到 5000 以上：真故障会被拖住，
+    #     恢复反而更慢。要解决"清图慢"，应减小 map 尺寸或加 CPU 余量，
+    #     而不是无限放大这个超时。
+    default_server_timeout: 500  #BT 操作节点等待操作服务器确认时的默认超时值（以毫秒为单位）
+
+bt_navigator_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+controller_server:
+  ros__parameters:
+    use_sim_time: False
+    controller_frequency: 20.0                #运行控制器的频率
+    # ============================================================
+    # manda V2.19: 新增 failure_tolerance = 1.0 (默认 0.0)
+    # ------------------------------------------------------------
+    # controller_server.cpp:
+    #   if (failure_tolerance_ > 0 || failure_tolerance_ == -1.0) {
+    #     发零速; 若 (now - last_valid_cmd_time) > failure_tolerance 才
+    #     抛 "Controller patience exceeded";
+    #   } else { throw ... }   # ← 默认 0.0: 第一次失败就直接终止目标
+    #
+    # 为何需要它 (取消抖动的第三道闸):
+    #   MPPI 在终点偶尔会短暂计算失败 (如 TF 瞬时报 "Extrapolation Error"
+    #   导致 transformPath 返回空路径 -> "Resulting plan has 0 poses in it.")。
+    #   默认 0.0 时这会**立即**终止目标 -> BT 进入恢复 -> ClearCostmap +
+    #   BackUp(0.30m) + Wait -> 车往后或往前抽一下 -> 这就是用户看到的"抖动"。
+    #   设为 1.0 后, 1s 内的瞬时故障只发零速(车稳住不动),
+    #   控制器继续下一拍重算; 只有连续 1s 都没成功才算真卡住并进入恢复。
+    #
+    # -1.0 是无期限容忍, 这里不用 —— 真卡住时仍需要恢复能力。
+    # ============================================================
+    failure_tolerance: 1.0                    #s: 控制器故障容忍时长 (0.0 -> 1.0)
+    odom_topic: /odom_combined
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["goal_checker"]
+    # ============================================================
+    # manda V2.08: 三层速度/几何常量必须一致 (改一处必须同时改另外两处)
+    # ------------------------------------------------------------
+    #             MPPI (本文件)   |  底盘桥 (manda_param.yaml)  |  Smac (本文件)
+    # 前进上限    vx_max           |  max_forward_speed          |  -
+    # 倒车上限    vx_min           |  max_reverse_speed          |  -
+    # 旋转上限    wz_max           |  max_angular_vel             |  -
+    # 最小转弯半径 AckermannConstraints.min_turning_r | native_min_turning_radius | minimum_turning_radius
+    #
+    # 当前取值使 R_min = vx_max / wz_max = 0.2 / 0.4 = 0.50m, 与 min_turning_r 严格相等。
+    # 为何不让 MPPI 给得更大再由底盘删掉: 底盘会把超限值静默限幅并打 CURV_LIMIT 日志,
+    # MPPI 却以为自己拿到了 0.30, 控制目标与实际下发不一致 -> 轨迹跟踪变差。
+    # 宁可上游就按真实上限约束, 避免静默削顶。
+    # (若要改半径, 必须四处同改: 本文件 vx_max/wz_max + min_turning_r +
+    #  minimum_turning_radius + 底盘 native_min_turning_radius,
+    #  保持 R_min = vx_max / wz_max 与两者相等)
+    # ============================================================
+    # manda V2.08: 只保留一个控制器。
+    # 原先 FollowPathForward / FollowPathManeuver 两套其实是同一份 RotationShim+MPPI
+    # 参数, 靠 ControllerSelector 切换, 但实际从未真正切换过 —— 徒增配置面。
+    # ⚠【2026-09-28 更新】上面这句"RotationShim 也已移除"已过时:
+    #   底盘桥 V2.09 起已实现 0x01 <-> 0x04 状态机, 实测通过
+    #   (20° EKF 误差 1.10° / 90° 2.57° / TF 零阶跃),
+    #   因此 FollowPath 已重新改为 RotationShim + MPPI 串联
+    #   (见下方 FollowPath 段的详细说明)。
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      # ★【2026-10-23】SimpleProgressChecker -> PoseProgressChecker ★
+      # ------------------------------------------------------------
+      # PoseProgressChecker 继承 SimpleProgressChecker, 把"算不算取得进展"
+      # 从「只看 XY」改成「XY 位移 **或** yaw 变化」:
+      #
+      #   // nav2_controller/plugins/pose_progress_checker.cpp (1.1.20)
+      #   bool PoseProgressChecker::isRobotMovedEnough(pose) {
+      #     return pose_distance(pose, baseline_pose_) > radius_ ||
+      #            poseAngleDistance(pose, baseline_pose_) > required_movement_angle_;
+      #   }
+      #
+      # 这正是本文件历史注释里呼吁的「XY位移 || yaw变化 任一满足即算进展」的
+      # 自带实现 —— /opt/ros/humble/share/nav2_controller/plugins.xml 已注册,
+      # 无需写代码、无需编译, 只改 plugin 名即可。
+      #
+      # 【为什么必须换】RotationShim 的**终点旋转**在 XY 恒定的情况下转动车身:
+      #   (nav2_rotation_shim_controller.cpp 1.1.20, computeVelocityCommands)
+      #     if (rotate_to_goal_heading_) {
+      #       if (position_goal_checker_->isGoalReached(...)) {   // 已进 xy 容差
+      #         ... return computeRotateToHeadingCommand(...);    // 纯旋转 vx=0
+      #       }
+      #     }
+      #   它【不经过】angular_dist_threshold 判断 —— 本文件把该值设成 3.20
+      #   只能禁用"路径朝向旋转", 禁不掉终点旋转。
+      #   现场铁证 (底盘桥 wz=-0.1200 正是 rotate_to_heading_angular_vel):
+      #     10-23 13:15:00 [MODE-REQUEST] reason=SPIN_INTENT 0x01->0x04 (wz=-0.1200)
+      #     10-23 13:15:02 controller_server: Reached the goal!
+      #   历史 46 次终点旋转实测: 中位 6.4s, 最大 21.7s, 65% 超过 5 秒。
+      #   ⇒ SimpleProgressChecker + 5s 会打断三分之二的终点姿态调整。
+      #
+      # 【换成 PoseProgressChecker 后为什么 5s 安全】
+      #   终点旋转 wz=0.12 rad/s, required_movement_angle=0.10
+      #   → 每 0.83 秒重置一次计时器 → 46 次历史终点旋转全部不会误判。
+      #   真卡住时车不动、激光不变, AMCL 静止抖动实测 0.6°/20s (≈0.005 rad/s)
+      #   → 5 秒累计 0.026 rad << 0.10 → 计时器不被抖动重置 → 准时报警。
+      #
+      # ⚠ 本参数只作用于 controller_server 内的 FollowPath。
+      #   BT 的 <Spin> 走 behavior_server, 不经过本检查器, 天然不受影响。
+      plugin: "nav2_controller::PoseProgressChecker"
+
+      # 平移0.10m才算取得平移进展，保持不变。
+      # 【为何不动它】不要改成 0.01 去"靠 EKF 位置噪声重置计时器":
+      #   并不可靠, 且会削弱真正卡住时的检测能力 (车真的卡死也判不出)。
+      #     源码 simple_progress_checker.cpp:
+      #       static double pose_distance(p1, p2) {
+      #         return std::hypot(p1.x - p2.x, p1.y - p2.y);   // 无 yaw 项!
+      #       }
+      #     ∴ 纯旋转 d=0 < radius, 计时器永不重置 —— 只能靠抬大 time_allowance 解决。
+      required_movement_radius: 0.10           #所需运动半径(放宽:大弯起步低速,避免误判卡住)
+
+      # ★ 新增: 纯转动也算进展 (PoseProgressChecker 专有参数)
+      #   0.10 rad ≈ 5.7°。取值依据:
+      #     · 必须 << 终点旋转每 5 秒转过的角度 (0.12*5 = 0.6 rad) 才能持续重置;
+      #     · 必须 >> 静止时 AMCL 的 yaw 抖动 (实测 0.6°/20s, 单帧 ~0.3°=0.005 rad)
+      #       才不会被噪声当成"在转"而永不报警;
+      #   0.10 两头各留 6~20 倍裕量。
+      required_movement_angle: 0.10            #rad: 转角超过此值即算取得进展
+
+      # ============================================================
+      # ★【2026-10-23】movement_time_allowance: 60.0 -> 5.0
+      # ============================================================
+      # 【历史】2026-09-28 曾抬到 60.0, 理由是"终点 0x04 原地旋转期间 XY 位移
+      #   恒为 0, 计时器永不重置"。该理由【在 SimpleProgressChecker 下成立】——
+      #   所以只要 plugin 还是 SimpleProgressChecker, 本值必须 >= 30。
+      #   本次通过换插件从根上消除该约束, 才允许降到 5。
+      #
+      # 【设为 5.0 的目的】快速脱困 (2026-10-23 现场事故):
+      #   航点 4 规划出 11.58m 路径, 车走到 R=0.50m 极限后 cmd 衰减到 0 卡死;
+      #   旧结构要连续失败 2 轮才轮到 <Spin> (60+60+清图 ≈ 133s),
+      #   而 nav_timeout_sec=180 → Spin 做完只剩 36s, 走不完 10m → 超时取消。
+      #   改后链路: 卡住 -> 5s 判无进展 -> 冒泡外层清图(~0.3s)
+      #             -> 底盘切 0x04(实测 0.37s) => 约 5.7 秒进入原地旋转。
+      #
+      # 【到点保护】progress check 排在 isGoalReached() 之前, 且不在
+      #   failure_tolerance 保护范围内 (controller_server.cpp:458 在 try 之外)。
+      #   goal_checker 是 xy 0.08m / yaw 0.10rad(5.7°) 很严格。
+      #   但终点旋转本身让 yaw 持续变化 → required_movement_angle 每 0.83s
+      #   重置计时器 → 不会在"已进 xy 容差、正在转 yaw"时误判。
+      #   ⚠ 所以【不要】为了"避免到点误判"去放宽 goal_checker.yaw_goal_tolerance,
+      #     那是掩盖问题; 真正起作用的是 required_movement_angle。
+      #
+      # ⚠ 若将来把 plugin 改回 SimpleProgressChecker, 必须同时把本值改回 >= 30。
+      movement_time_allowance: 5.0             #移动时间容差 (2026-10-23: 60.0 -> 5.0, 卡住 5 秒即进脱困)
+
+      # ============================================================
+      # ★ 2026-10-29：换成 manda 自己移植的实现（累加角 + 防摆动）★
+      # ------------------------------------------------------------
+      # 【先纠正一个此前写错的结论】
+      #   本文件原先写着"Humble 没有 PoseProgressChecker"，**这句是错的**：
+      #     /opt/ros/humble/lib/libpose_progress_checker.so 确实存在，
+      #     share/nav2_controller/plugins.xml 也注册了
+      #     nav2_controller::PoseProgressChecker（本机 nav2 = 1.1.20）。
+      #   之前之所以判定"不存在"，是因为 `strings libnav2_controller_core.so`
+      #   查了一个**并不存在的文件名**（官方把它编译成独立的
+      #   libpose_progress_checker.so），grep 永远返回空。
+      #
+      # 【那为什么还是判了"无进展"？】官方实现用的是**净角差**：
+      #     pose_distance(pose, baseline_pose_) > radius ||
+      #     poseAngleDistance(pose, baseline_pose_) > required_movement_angle
+      #   两个都是"相对基准帧"的净变化，**往返会互相抵消**。
+      #   现场实证（10-29 17:46 航点 3/5，PID 143963）最后 5 秒：
+      #     7166.79 [ACKERMANN-STOP] 低速圆弧归零
+      #     7166.94 SPIN_INTENT 0x01->0x04 (wz=-0.12)
+      #     7168.44 [SPIN] 旋转结束（只 0.6 s）→ 回 0x01
+      #     7169.44 SPIN_INTENT (wz=+0.20) → 又 0x04
+      #     7171.18 controller_server: Failed to make progress  → ABORTED
+      #   累计转了约 0.21 rad，但方向来回切换，**净角差只有约 0.07 rad
+      #   < required_movement_angle 0.10** ⇒ 基准帧永不重置 ⇒ 5 s 到期判死。
+      #
+      # 【本工程实现的两个改进】
+      #   ① 用**累计 |Δyaw|**（逐帧求和，不抵消）判定"在转"；
+      #   ② 但加了**防摆动**保护：只有转动、没有位移，且净转角 <
+      #      net_yaw_epsilon(0.03 rad) 时**仍判无进展** ⇒
+      #      "左右来回抖"不会被当成有进展，真卡住照样报警。
+      #   参数语义与官方一致（radius/angle/time_allowance 同名校验），
+      #   新增 net_yaw_epsilon 一个参数。
+      #
+      # ⚠ 必须与底盘桥的 0x04 修复配套：
+      #   桥侧把"零速保持窗口"从 0.1 s 提到 1.5 s（spin_zero_hold_sec），
+      #   否则模式切换本身就把时间耗光，累计角再准也没用。
+      plugin: "manda_controller_plugins/PoseProgressChecker"
+      net_yaw_epsilon: 0.03                    #rad: 净转角小于它且无位移 ⇒ 判为来回摆动
+    goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      # manda V2.20 (2026-10-19): 0.15 -> 0.08, 严格到点验收
+      #   ⚠ Ackermann + 原地旋转已可用, 但 0.08m 属于调试初值:
+      #     velocity_smoother max_decel=0.15m/s², 0.10m/s 刹停滑行约 3.3cm,
+      #     若现场出现"明明到了却判失败", 优先回抬到 0.10~0.12 而非继续收紧。
+      xy_goal_tolerance: 0.08                  #xy 目标容差 (2026-10-19: 0.15 -> 0.08)
+      # ============================================================
+      # manda V2.19: 到点即停 —— yaw 0.35 -> 0.60 rad (≈34.4°), xy 0.20 -> 0.30
+      #   ⚠【历史记录, 已被后续版本覆盖】本节描述的是"车不能原地旋转"时代的方案。
+      #   下面提到的 [ACKERMANN-CLAMP] 已不存在, "0x04 固件不支持" 也已证伪 ——
+      #   保留仅为说明 V2.21 收紧时的取舍背景。
+      # ------------------------------------------------------------
+      # 目的: 让"到达"判定在车还不需要做任何姿态修正时就成立,
+      #       从根上取消终点抖动 (而不是等抖完了再停)。
+      #
+      # 抖动从哪来 (已核实代码链路):
+      #   SimpleGoalChecker 要求 XY **且** yaw 同时满足才算到达。
+      #   当车不能原地旋转时 (Ackermann), 而 vx_min=0 又不许倒车
+      #   => 唯一能改变 yaw 的手段是"向前走圆弧"。
+      #   当 yaw 残差一直大于容差时, MPPI 只能:
+      #     前进一点 -> yaw 变一点 -> 越过 -> 再修 -> ...
+      #   GoalCritic(把车拉向目标点) 与 GoalAngleCritic(把朝向拉正)
+      #   互相拉扯, 叠加 vx_std/wz_std 采样噪声 => 观感就是"原地抖动"。
+      #   若抖够 movement_time_allowance 仍没走满 required_movement_radius,
+      #   progress 检查还会抛 "Failed to make progress" 触发恢复行为。
+      #
+      # 为什么放宽 yaw 到 0.60 就能停:
+      #   进点过程中 GoalAngleCritic(weight 4.0, 1.2m 起) 已把朝向大致拉正,
+      #   残差通常落在 0.60 以内 -> 一进 xy 容差立刻判定到达 ->
+      #   controller_server 跳出循环并 publishZeroVelocity() -> 车停住,
+      #   不再产生任何修正动作。
+      #
+      # 0.60 rad 的代价: 停车姿态与设定朝向最多差约 34°。
+      #   若某些投喂点对姿态敏感, 先把 yaw 收到 0.45 (≈26°) 试, 不要低于 0.35。
+      # ⚠ 这是"让它别再挣扎"的主动取舍, 不是掩盖问题。
+      #   【2026-09-28 已根治】当初以为"真正的根治手段是让车能原地对正,
+      #   而 0x04 固件不支持" —— 该判断已证伪: 0x04 原地旋转已实现并实测通过,
+      #   所以终点对正现在由 RotationShim -> 0x04 完成, 不再走弧线。
+      # ============================================================
+      # manda V2.21 (2026-09-21): 0.60 -> 0.20 rad (≈11.5°), 收紧到点姿态精度
+      #   ！与 V2.19 的取舍相反: V2.19 放宽 yaw 是为了"到点即停"(避免挣扎),
+      #   现在改收紧, 前提是 <BackUp> 已从行为树移除 —— 不再有"抖 + 倒退"回路。
+      #   若现场出现"到点判不到 -> 清图反复重规划", 优先检查:
+      #     ① 目标朝向是否顺车头 (夹角过大时 DUBIN 只能绕大圈)
+      #     ② GoalAngleCritic 是否已把朝向拉到 0.20 rad 以内
+      # ★【2026-10-15】0.035 -> 0.10 rad (≈5.7°)
+      # ------------------------------------------------------------
+      # 目的: 让终点 0x04 原地旋转停在 2.0° 以内 (原 11.5° 停得太早)。
+      # 残余误差上限 = 本值, 均匀分布:
+      #   0.20  (11.5°): 平均 5.7° / 最大 11.5°
+      #   0.05  ( 2.9°): 平均 1.4° / 最大  2.9°
+      #   0.10  ( 5.7°): 给底盘模式切换和里程计离散误差留出余量
+      #
+      # ⚠ 本车原地旋转不是理想连续角速度控制:
+      #   ① 底盘退出自旋存在确认帧滞后，过严容差会刚回 0x01 就反向重进 0x04。
+      #   ② 0x04 角速度标度和 IMU/里程计存在离散误差，2°容差容易来回过冲。
+      #
+      # ⚠⚠ 风险 (必须现场验证): 若 yaw 估计存在 > 2.0° 的系统性偏差,
+      #   外层 SimpleGoalChecker 永远判不到到达 -> RotationShim 持续原地转
+      #   -> 转好几圈 -> movement_time_allowance(60s) 到期 -> ABORTED。
+      #   症状: 到点后一直转不停, 然后报 "Failed to make progress"。
+      #   此时不要继续收紧, 应先标定 vz_scale_mode_04。
+      #   分档建议: 0.10 (≈5.7°) -> 0.15 (≈8.6°) -> 0.20 (≈11.5°)
+      #
+      # 配套检查: GoalAngleCritic.cost_weight=4.0 / threshold=1.2m 保持不变 ——
+      #   它负责进场时先把朝向拉近, 本值只决定"最后停多准", 两者不冲突。
+      yaw_goal_tolerance: 0.10                 #yaw目标容差 (2026-10-15: 放宽到约5.7°防止终点自旋过冲)
+      # ============================================================
+      # ★★★ 2026-09-28: stateful True -> False (终点“绕圆”根因修复) ★★★
+      # ------------------------------------------------------------
+      # 【源码事实】simple_goal_checker.cpp:isGoalReached():
+      #     if (check_xy_) {
+      #       if (超出 xy_goal_tolerance_sq_) return false;
+      #       if (stateful_) check_xy_ = false;   ← 一旦满足 XY 就【永久】置 false
+      #     }
+      #     return fabs(dyaw) < yaw_goal_tolerance_;
+      #
+      # 【stateful=true 的真实后果】
+      #   第一次进入 XY 容差后 check_xy_ 被锁存为 false, 此后【永远不再检查位置】,
+      #   只看 yaw。若此时航向差 30°(0.52rad) > 0.20rad, 判定未到达,
+      #   而 Ackermann 只能“向前走圆弧”修正航向 -> 半径 0.5m 绕圈,
+      #   且【永远走不出去】 —— 因为位置已不再参与判定。RViz 里看到绿色圆圈。
+      #
+      # 【stateful=false 的效果】check_xy_ 恒为 true, 每帧都要求 XY 且 yaw 同时满足。
+      #   车绕出 XY 容差 -> 判定未到达 -> controller_server 继续跟踪路径 ->
+      #   不会“锁死在一个永远满足不了的条件上”无限绕圈。
+      #
+      # ⚠ 配套注意: 若 yaw 容差比阿克曼实际能收敛的更严, 仍会在容差边缘
+      #   反复进出 (表现为小幅摆动而非大圈)。此时应适当放宽 yaw 或抬
+      #   GoalAngleCritic.cost_weight, 而不是回抬 stateful。
+      # ============================================================
+      stateful: False                          # (2026-09-28: True -> False)
+
+    FollowPath:
+      # ============================================================
+      # manda V2.17 (2026-09-28): 重新启用 RotationShim + MPPI 串联
+      # ------------------------------------------------------------
+      # 【为何 V2.16 曾移除、V2.17 又加回来】
+      #   V2.16 移除 Shim 的唯一理由是"本车禁止原地旋转" —— 当时底盘桥
+      #   没有 0x04 通路, Shim 发出的 (vx=0, wz≠0) 是非法指令。
+      #   但底盘桥 V2.09 起已实现 0x01 <-> 0x04 状态机, 并已实测通过:
+      #       20° 闭环 EKF 误差 1.10° / 90° 误差 2.57° / TF 零阶跃,
+      #   于是"原地旋转对正"重新成为【可用且已验证】的能力。
+      #
+      # 【分工】
+      #   Shim  : 只负责"起步对正"与"到点对正" —— 车还没走起来或已停下,
+      #           此时它输出 (vx=0, wz≠0), 恰好命中底盘桥的 spin_intent
+      #           判据 (|vx|<=0.002 且 |wz|>=0.005) -> 自动切 0x04 真自旋。
+      #   MPPI  : 路径跟踪本身, 全部由 primary_controller 承担。
+      #
+      # 【为何不能让 MPPI 独自处理大偏差】
+      #   MPPI 受 min_turning_r=0.50m 约束, 航向偏差大时只能画弧,
+      #   位置与角度同时收敛需要额外空间。Shim 先把大偏差消掉,
+      #   MPPI 只处理小偏差 -> 整体空间需求更小。
+      #
+      # 【安全闭环】
+      #   即使 Shim 发出纯旋转而底盘桥拒绝 (如 enable_spin_mode=false),
+      #   桥会在 cmdVelCallback 入口层把它归零并打 [ACKERMANN-STOP],
+      #   【不会】把非法指令发给 VCU。
+      #
+      # 注意: 参数命名空间仍是 FollowPath, 所以下面 MPPI 参数不用移动。
+      # ============================================================
+      plugin: "nav2_rotation_shim_controller::RotationShimController"
+      primary_controller: "nav2_mppi_controller::MPPIController"
+
+      # ============================================================
+      # ★【2026-09-28 修正二】只保留"终点原地对正", 禁用起步/路径朝向原地旋转
+      # ------------------------------------------------------------
+      # 【官方源码依据 (Humble 1.1.20, 已比对 /opt 实际运行的 .so)】
+      #   computeVelocityCommands() 里有两个【互相独立】的分支:
+      #
+      #   ① 终点分支 (写在最前面):
+      #        if (rotate_to_goal_heading_) {
+      #          auto goal = getSampledPathGoal();          // 路径末点
+      #          goal_checker->getTolerances(pose_tol, vel_tol);
+      #          position_goal_checker_->setXYGoalTolerance(pose_tol.position.x);
+      #          if (position_goal_checker_->isGoalReached(pose, goal, velocity)) {
+      #            return computeRotateToHeadingCommand(
+      #                       shortest_angular_distance(pose_yaw, goal_yaw), ...);
+      #          }
+      #        }
+      #      -> 判据是【只管 XY】的内部 position_goal_checker (容差借自外层
+      #         goal_checker.xy_goal_tolerance=0.15), 【不看 yaw】。
+      #         所以一旦进 XY 容差, Shim 就持续输出纯旋转命令, 直到车
+      #         漂出 XY 容差; 真正"转够了"由 controller_server 调外层
+      #         SimpleGoalChecker::isGoalReached() 判定 -> yaw_goal_tolerance=0.20。
+      #      ∴ 终点旋转的【停止门限是 yaw_goal_tolerance, 不是本组阈值】。
+      #
+      #   ② 路径朝向分支 (写在后面):
+      #        double angular_thresh =
+      #            in_rotation_ ? angular_disengage_threshold_ : angular_dist_threshold_;
+      #        if (abs(angular_distance_to_heading) > angular_thresh) { 旋转 }
+      #      -> 这才是 angular_dist_threshold / angular_disengage_threshold
+      #         的唯一作用域: 起步对准与"路径更新后重新对准"的滞回门限。
+      #
+      # 【本车取舍】只想要终点对正, 不想要起步/路径更新时原地旋转
+      #   (起步旋转会打乱 DUBIN 路径的平滑起动, 窄通道还有碰撞风险)。
+      #   把两个阈值都设为 3.20 rad (> pi ≈ 3.1416):
+      #     |angular_distance_to_heading| 属于 [-pi, pi], 恒 < 3.20
+      #     -> ② 分支永不进入旋转, 一律交权给 MPPI (纯阿克曼)
+      #     -> 只有 ① 终点分支还能触发原地旋转。正是所需行为。
+      #
+      # ⚠⚠ 已知副作用 (有意接受): 3.20 会同时【关闭终点旋转的碰撞预检】
+      #   源码 isCollisionFree():
+      #     remaining_rotation_before_thresh =
+      #         fabs(angular_distance_to_heading) - angular_dist_threshold_;
+      #     // 90度=1.5708, 减 3.20 -> -1.63 (负数)
+      #     while (simulated_time < simulate_ahead_time_) {
+      #       if (shortest_angular_distance(yaw, initial_yaw) >= remaining_...)
+      #         break;                  // -1.63 恒成立 -> 首轮即 break
+      #       footprint_cost = ...;     // 【永不执行】
+      #     }
+      #   => 原地旋转时不再做足迹碰撞模拟。窄处旋转可能扫到障碍而 Shim
+      #      不会拒绝。缓解: 靠代价地图膨胀层 + 目标点选在空旷处;
+      #      若将来需要在窄处旋转, 应改为"只关 ② 分支但保留预检"的方案。
+      # ============================================================
+      angular_dist_threshold: 3.20          # rad: >pi -> 禁用起步/路径朝向旋转
+      angular_disengage_threshold: 3.20     # rad: 同上(滞回的另一半)
+
+      # ---- Shim 自旋指令 (受控测试版) ----
+      # 【本值的选择】
+      #   下限: 必须 > 底盘桥 spin_wz_enter(0.05), 否则桥不认 -> 不切 0x04
+      #   上限: 必须有意义地 < max_spin_angular_vel(0.20)
+      #   首轮取 0.08 (留 60% 余量), 确认无反复切换后再提到 0.12。
+      #   0.08 时转 90 度约 19.6s; 0.12 时约 13.1s。
+      #
+      # ★【2026-10-19 实测修正】0.08 -> 0.12
+      #   依据: 现场航点 3 需要 101° 终点对正, 0.08 rad/s 需 22 秒。
+      #   而 RotationShim 终点分支的退出判据是"位置是否还在
+      #   goal_checker.xy_goal_tolerance(0.08m) 内"——旋转越久, AMCL 位置
+      #   估计漂移越可能超过 8cm -> Shim 交回 MPPI -> MPPI 发 vx>0 ->
+      #   底盘桥 |vx|>spin_vx_epsilon 立即退 0x01 -> 弧线又把朝向带偏 ->
+      #   再进 0x04, 形成"原地旋转/阿克曼"反复切换。
+      #   0.12 rad/s 把 101° 的旋转时间压到 14.7s, 大幅降低漂出容差的概率,
+      #   且 0.12 < max_spin_angular_vel(0.20), 20Hz 下单帧 0.006 rad(0.34°),
+      #   远小于 yaw_goal_tolerance(0.10 rad), 不会造成过冲振荡。
+      #   注意: 该函数是恒速输出(源码无近目标减速), 停止完全依赖外层
+      #   SimpleGoalChecker 的 yaw_goal_tolerance, 所以提高转速不改变精度。
+      rotate_to_heading_angular_vel: 0.12
+      # ------------------------------------------------------------
+      # ★【2026-09-28 修正二】max_angular_accel: 0.20 -> 3.20
+      # ------------------------------------------------------------
+      # 源码 (computeRotateToHeadingCommand):
+      #     auto current = closed_loop ? velocity.angular.z : last_angular_vel_;
+      #     if (current == DBL_MAX) current = 0.0;        // 首次进入
+      #     cmd = clamp(target, current - a_max*dt, current + a_max*dt);
+      #
+      # 首帧 current = velocity.angular.z (车静止) = 0, dt = 1/20 = 0.05:
+      #   a_max=0.20 -> 窗口 ±0.010 -> clamp(0.08, -0.01, 0.01) = 0.010
+      #       0.010 < spin_wz_enter(0.05) -> 【桥拒绝】-> 车不转
+      #       -> 下一帧 odom 反馈仍为 0 -> 永远卡在 0.010  <- 这就是死锁
+      #   a_max=3.20 -> 窗口 ±0.160 -> clamp(0.08, -0.16, 0.16) = 0.080
+      #       0.080 > 0.05 -> 【桥接受】-> 切 0x04 并真转  OK
+      #
+      # ∴ a_max=3.20 的作用是"让首帧就能越过底盘桥的触发门限",
+      #   而不是让车轮猛起步 —— 车轮的实际平顺加速由:
+      #     底盘桥加速度斜坡 approach() + 桥内 max_angular_accel(0.4, manda_param)
+      #   共同限制, 与 Shim 这个内部数值无关。
+      # 3.20 也是 Nav2 默认值, 即恢复官方取值。
+      #
+      # 【安全边界】必须满足  a_max * dt > |旋转角速度|, 否则限幅窗口会
+      #   翻转符号: 若 current 为负而窗口上界 < 目标, clamp 会输出负值
+      #   (反方向旋转)。本例 3.20*0.05 = 0.16 > 0.08, 有 2x 余量, 安全。
+      max_angular_accel: 3.20               # rad/s^2: 仅用于越过桥的触发门限
+
+      # ---- 到点也对正航向 ----
+      rotate_to_goal_heading: true
+
+      # ---- 碰撞预测: 旋转前把整个旋转过程在代价地图里模拟一遍 ----
+      simulate_ahead_time: 2.0         # s
+      forward_sampling_distance: 0.50  # m: 取路径前方 0.5m 的点算偏差
+
+      # ---- 用里程计反馈的实际角速度做加速度限幅 (比开环更平滑) ----
+      # ★【2026-09-28 修正二】closed_loop: false -> true (回退上一版的权宜之计)
+      # ------------------------------------------------------------
+      # 上一版改成 false 只是"让首帧不受限幅影响"的绕行做法;
+      # 现改回官方默认 true, 与 max_angular_accel=3.20 配合:
+      #   首帧窗口 = ±a_max*dt = ±3.20*0.05 = ±0.16, 已足够容纳目标 0.08,
+      #   既保留反馈限幅的平滑性, 又不会锁死。
+      #
+      # 下面这段保留, 因为它解释了【为何 a_max 不能取小】:
+      # 若 a_max=0.20 且反馈恒 0, 会永久自锁在 0.01 rad/s:
+      #
+      #   源码: min = velocity.angular.z - a_max*dt
+      #         max = velocity.angular.z + a_max*dt
+      #         cmd = clamp(0.12, min, max)
+      #
+      #   若 velocity.angular.z 恒为 0 -> clamp(0.12, -0.01, +0.01) = 0.01
+      #   而且下一帧反馈仍是 0 -> 永远是 0.01, 永不爬升。
+      #
+      # 为何反馈恒为 0: Shim 读的是 /odom_wheel 的 `twist.twist.angular.z`,
+      #   而 robot_localization/驱动填充的是【世界系】角速度
+      #       wz_world = 2*q.w*q.z = sin(yaw)*d(yaw)/dt
+      #   航向接近 0 时该值 ≈ 0, 与实际旋转快慢无关。实测:
+      #       航向 90° 时读到 0.11177 (sin90=1, 误打误撞正确)
+      #       航向  0° 时读到 0.00000 (sin0=0, 完全失效)
+      #   发送的 wz=0.12 命令被限幅压到 0.0100 并保持恒定, 正是此故。
+      #   ⇒ 这是 odom 消息字段语义的固有缺陷, 不是底盘问题。
+      #
+      # 【结论】保持 closed_loop=true (官方默认) 以保留反馈限幅,
+      #   但必须把 max_angular_accel 提到 3.20, 否则首帧出不了 0.01。
+      closed_loop: true
+
+      # ============================================================
+      # manda V2.16: 以下 RotationShim 专用参数已废弃 (保留仅为回滚方便)
+      # ------------------------------------------------------------
+      # plugin 已换成 MPPIController, 这些参数不再有任何作用:
+      #   angular_dist_threshold / angular_disengage_threshold /
+      #   rotate_to_heading_angular_vel / rotate_to_goal_heading /
+      #   closed_loop / simulate_ahead_time / forward_sampling_distance(仅Shim用)
+      # 保留它们不会有害 (MPPI 不认识就忽略), 但删掉更清晰。
+      # 本版本先注释掉, 万一需要回滚只需取消注释 + 改回 plugin。
+      # ============================================================
+      # angular_dist_threshold: 3.20
+      # angular_disengage_threshold: 3.20
+      # rotate_to_heading_angular_vel: 0.20
+      # rotate_to_goal_heading: false
+
+      # 仅在 RotationShim 被重新启用时才需要恢复:
+      # max_angular_accel: 0.30           # rad/s^2: Shim 内部预测用
+      # simulate_ahead_time: 1.0          # s: Shim 旋转前碰撞预测
+      # (2026-09-28 V2.17: forward_sampling_distance 已上移到 Shim 参数区,
+      #  此处旧的同名键已删除 —— 重复键会让 YAML 解析后者覆盖前者)
+
+      time_steps: 80    #候选轨迹中的时间步长（点）数 (2026-09-17: 56 -> 80, 拉长预测时域)
+      model_dt: 0.05    #每个时间步长的时间步长的长度dt（以秒为单位）是预测范围
+      batch_size: 1500  #在给定迭代中从当前最佳控制序列中随机采样的候选轨迹的数量
+                        # (2026-09-17: 2000 -> 1500, 抵消 time_steps 增加的计算量,
+                        #  56×2000=112000 -> 80×1500=120000, 基本持平, 守住20Hz控制周期)
+      vx_std: 0.06   #Vx 的抽样标准差 (2026-09-17: 0.15 -> 0.06)
+                        # 原 0.15 等于整个前进速度上限 —— 在 1.3m 窄通道里会大量
+                        # 采样到忽快忽慢的轨迹, 车体左右摇摆。降到上限的 60%。
+                        # manda 2026-09-28: 提速到 vx_max=0.2 后本值未变(0.06=30%上限),
+                        #   采样噪声占比反而变小 -> 轨迹更贴合均值, 有利于提稳。
+      vy_std: 0.0       #Vy 的抽样标准差 (阿克曼无横向速度)
+      wz_std: 0.08      #Wz（角速度）的抽样标准差 (2026-09-17: 0.20 -> 0.08)
+                        # 原 0.20 达到角速度上限的 2/3, 窄通道里采样出大量左右急转
+                        # 轨迹, MPPI 在它们之间反复选 -> 顿挫。
+                        # 注意: 采样范围变小不等于转不了弯 —— 转弯靠代价项把均值
+                        #       推过去, 不靠采样噪声。若发现弯道跟不上, 提到 0.10 再试。
+      vx_max: 0.2     #目标最大前进速度（米/秒） (2026-09-28: 0.10 -> 0.2, 提速)
+                        # ⚠ 提速必须同步抬 wz_max (见下方), 否则 R_min 自洽性被破坏。
+      # manda V2.10: vx_min = 0 禁止 FollowPath 自身倒车。
+      #   配合规划器 DUBIN (只生成前进路径), 正常导航全链路无倒车。
+      #   倒车脱困改由行为树的 <BackUp> 完成 —— 它由 behavior_server 直接
+      #   发布速度, 不经过 MPPI 的 vx_min 限制, 因此仍能工作。
+      #   而底盘 allow_reverse=true 是给 BackUp 留的通道, 不能关。
+      vx_min: 0.0       #目标最大反向速度（米/秒）— 0 表示正常跟踪不允许倒车
+      vy_max: 0.0       #如果使用Omni运动模型，目标最大横向速度（m/s），阿克曼设0
+      wz_max: 0.40      #最大旋转速度（弧度/秒） (2026-09-28: 0.20 -> 0.40, 随 vx_max 同步)
+                        # ⚠ 必须保持 R_min = vx_max / wz_max = 0.2 / 0.4 = 0.50m,
+                        #   与 min_turning_r / Smac minimum_turning_radius /
+                        #   底盘 native_min_turning_radius 四处严格相等。
+                        #   本次提速 0.10 -> 0.2 若不同步抬本值, R = 0.2/0.2 = 1.0m
+                        #   ≠ 0.50m -> 0.50m 阿克曼几何能力被破坏, 窄通道全速转不过来。
+                        # Nav2 限值 <= 底盘限值(0.2/0.4) 依然成立, 不会被静默削顶。
+      # 注意: Humble 版 MPPI 没有 ax_max/az_max/ay_max 参数
+      # (源码 optimizer.cpp 只读 vx_max/vx_min/vy_max/wz_max/vx_std/vy_std/wz_std)。
+      # 加速度限制实际由两层负责, 改这两层才有用:
+      #   1) velocity_smoother 的 max_accel/max_decel (本文件下方)
+      #   2) 底盘桥的 max_linear_accel / max_angular_accel (manda_param.yaml)
+      # 两处必须相等, 否则底盘会静默削顶 -> "以为按 a 走、实际落后" -> 跟踪误差。
+      iteration_count: 1 #迭代次数
+      prune_distance: 1.5 #路径上距离机器人最近点的距离（米）
+      # 在 REEDS_SHEPP 路径的前进/倒车切换点停车换向。
+      # PathAngleCritic mode=2 会按 Smac 给出的可行朝向与行驶方向跟踪。
+      # 与 PreferForwardCritic 同时使用时后者必须关闭, 否则局部控制器
+      # 会与全局规划出来的倒车段打架。
+      enforce_path_inversion: true
+      inversion_xy_tolerance: 0.15
+      inversion_yaw_tolerance: 0.35
+      transform_tolerance: 0.1 #使用 TF（s）进行数据转换的时间容差
+      temperature: 0.3 #根据成本选择轨迹，0表示使用成本最佳的控制
+      gamma: 0.015 #平滑度（高）和低能耗（低）之间的权衡,保持默认值
+      motion_model: "Ackermann" #用于轨迹规划的所需运动模型。
+      visualize: false #是否发布调试轨迹以供可视化。
+      TrajectoryVisualizer: #轨迹可视化
+        trajectory_step: 5 #轨迹之间的步骤可视化以对候选轨迹池进行下采样
+        time_step: 3 #轨迹上点之间的步骤可视化以降低轨迹密度的采样
+      AckermannConstraints:
+        min_turning_r: 0.50 #Manda 最小转弯半径, 与 Smac minimum_turning_radius 严格统一
+      critics: ["ConstraintCritic", "ObstaclesCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic"] #评论插件
+      ConstraintCritic: #修复超出设定的动态或运动学约束的轨迹
+        enabled: true
+        cost_power: 1 
+        cost_weight: 4.0  #权重参数
+      
+      GoalAngleCritic: #当距离目标较近时，GoalAngleCritic会激励导航以达到目标姿势的角度
+        enabled: true
+        cost_power: 1
+        # manda V2.09: 权重 2.0 -> 4.0, 介入距离 0.8 -> 1.2m
+        # 这是“到点时就基本对好”的主力: 从 1.2m 外就开始把最终朝向纳入代价,
+        # 而不是等进 XY 容差后才临时修正(那样就得靠原地旋转了)。
+        cost_weight: 4.0 #权重参数 (提高: 让朝向误差更早影响轨迹选择)
+        threshold_to_consider: 1.2  #距离目标 1.2m 内开始关注最终朝向
+
+      GoalCritic: #当距离目标较近时，GoalCritic会激励机器人在空间上向目标导航
+        enabled: true
+        cost_power: 1
+        cost_weight: 15.0 #权重参数
+        threshold_to_consider: 1.4  #机器人与目标之间的最小距离（米），超过此距离则要考虑目标距离成本。
+
+      ObstaclesCritic:
+        enabled: true
+        cost_power: 1
+        repulsion_weight: 1.5 #权重参数，通常优先选择成本较低的空间中的路线。
+        critical_weight: 30.0 #应用于临界碰撞的权重，用于collision_margin_distance防止近距离碰撞
+        consider_footprint: true #窄路必须用车体footprint检查,不能只检查中心点
+        collision_cost: 10000.0 #应用于轨迹中真实碰撞的成本。
+        # ══【2026-09-29 修复: 本项原本是死代码】═══════════════════════
+        # 源码 obstacles_critic.cpp:
+        #     dist_to_obj = (k*inscribed - log(cost) + log(253)) / k;
+        #   cost 上限 253, 而 0~inscribed(0.26m) 整片 cost 恒为 253,
+        #   代入: (3*0.26 - ln253 + ln253)/3 = 0.26  ← 恰好等于 inscribed。
+        #   ∴ dist_to_obj 的【下限被钳死在 0.26m, 永远不可能更小】。
+        #
+        # 而判据是  if (dist_to_obj < collision_margin_distance_):
+        #   旧值 0.10 < 0.26  → 该 if 【永远为假】
+        #   ⇒ "临撞重罚"(critical_weight 30.0) 自始至终从未生效过!
+        #     这就是"避障太晚"的直接原因, 与膨胀半径无关。
+        #
+        # 现取 0.35 (> inscribed 0.26), 使三段代价真正成立:
+        #   dist < 0.35          : 车体离障碍不足 35cm -> 重罚 (封顶于 0.26)
+        #   0.35 ~ 0.45          : 平滑排斥, 越靠墙代价越高 -> 有梯度
+        #   > 0.45               : 无代价
+        # 140 分检查: 1.3m 通道居中的车两侧各 0.4m > 0.35 -> 正常通道不受罚,
+        #   不会把窄通道误判为不可通行。
+        # 若现场出现"通道口不敢进", 回调到 0.30 再试; 但不得低于 inscribed(0.26)。
+        collision_margin_distance: 0.30 #碰撞边缘距离 (> inscribed 0.26 才有意义; 须 <= inflation_radius 0.30)
+        near_goal_distance: 0.40 #靠近目标的距离（米）停止应用优先障碍物项
+        # ============================================================
+        # manda V2.11: 与 local_costmap 的膨胀层严格统一 (0.20/3.0 -> 0.45/3.0)
+        # ------------------------------------------------------------
+        # 这两个参数在 obstacles_critic.cpp 里的真实用途 (不是设阈值!):
+        #   inflation_radius_     -> 只用于排斥项 (inflation_radius_ - dist_to_obj),
+        #                            表示“从多远开始被排斥”
+        #   cost_scaling_factor_  -> 用于 distanceToObstacle() 从代价图反解距离:
+        #        dist = (k*inscribed - log(cost) + log(253)) / k
+        #     所以它必须等于 local_costmap 膨胀层的 cost_scaling_factor,
+        #     否则反解出的距离是错的, 排斥/临界惩罚全错位。
+        #
+        # 旧值 0.20 与膨胀层同样落在“悬崖”里: cost>0 的区域只有 0~0.20m,
+        # 该范围内代价全是 253 -> 反解 dist 后仍可能小于 collision_margin,
+        # 导致“要么无代价、要么直接临界重罚”, 中间没有平滑过渡。
+        # 统一到 0.45 后, 0.26~0.45m 这段才真正有可用梯度:
+        #   靠近墙 -> dist_to_obj 变小 -> repulsion 平滑增大 -> 提前回正。
+        # 注意 consider_footprint=true 时 MPPI 仍会独立做 footprint 碰撞检查,
+        # 所以 0.45 不会导致“通道被误判为不可通行”。
+        # ============================================================
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.30  #与局部/全局代价地图膨胀半径一致 (2026-09-29: 0.45 -> 0.30, 保持 >= inscribed 0.26)
+
+      PreferForwardCritic: #激励机器人前进，而不是后退
+        # manda V2.10: 恢复启用。
+        # 现在规划器是 DUBIN (纯前进路径), 且 vx_min=0 已禁止 MPPI 倒车,
+        # 不会再与"规划出的倒车段"冲突 (那个冲突是 REEDS_SHEPP 时代的问题)。
+        # 启用它可以抑制 MPPI 采样出向后的轨迹, 让前进更果断。
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0 #权重参数
+        threshold_to_consider: 0.5 #机器人与目标之间的距离（米）停止考虑前锋并允许目标批评家接管。
+
+      PathAlignCritic:  #PathAlignCritic会激励机器人与全局路径保持一致。
+        enabled: true
+        cost_power: 1
+        cost_weight: 10.0 #权重参数，降低路径朝向牵引强度
+        max_path_occupancy_ratio: 0.07 #最大路径占用率
+        trajectory_point_step: 4
+        # ⚠ 2026-09-28 语义修正 (原注释写反了, 必读):
+        #   源码 path_align_critic.cpp:
+        #       if (!enabled_ || utils::withinPositionGoalTolerance(
+        #               threshold_to_consider_, pose, path)) return;
+        #   => 这是【让位】阈值, 不是“介入”阈值!
+        #      距目标 < threshold_to_consider 时本 critic 【失效】。
+        #   原注释写“只在贴近目标时介入”与实现相反。
+        #   真实含义: 进入终点前 0.10m 后, 停止用全局路径朝向牵引,
+        #             把控制权交给 GoalCritic / GoalAngleCritic。
+        # 若要“最后阶段仍跟踪 DUBIN 路径” => 应【减小】本值 (甚至 0.0),
+        #   而不是增大。0.0 = 从不因接近目标而停用。
+        threshold_to_consider: 0.10 #机器人与目标之间的距离阈值 (小于此值则本 critic 失效)
+        offset_from_furthest: 20 #最远偏移量
+        use_path_orientations: true #REEDS_SHEPP 路径含可行车辆朝向, MPPI 应遵循这些朝向
+
+      PathAngleCritic: #路径角度评论，机器人在因累积角度误差较大而需要时进行急转弯。
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0 #manda V2.09: 2.0 -> 3.0, 提高路径朝向跟随强度
+        offset_from_furthest: 4 #最远偏移量
+        # ⚠ 2026-09-28 语义修正: 同 PathAlignCritic —— 这是【让位】阈值。
+        #   源码 path_angle_critic.cpp: 距目标 < 本值时直接 return (失效)。
+        #   所以 0.10 的意思不是“只在终点附近修正夹角”,
+        #   而是“进入最后 0.10m 就【不再】修正路径夹角”。
+        threshold_to_consider: 0.10 #距目标小于此值时本 critic 失效 (让位给目标类 critic)
+        max_angle_to_furthest: 1.0 #机器人与目标之间的角距离
+        # mode: 2 = 按照 Smac 等可行规划器给出的路径朝向和行驶方向跟踪。
+        # 这是 Reeds-Shepp 倒车段能被正确执行的关键 —— 若用 mode 0/1,
+        # 控制器会把"应当倒车"的路径点当成"要正向开到那里", 与规划打架。
+        mode: 2
+
+      PathFollowCritic: #路径跟随评论家激励机器人沿着路径前进。
+        enabled: true
+        cost_power: 1
+        cost_weight: 18.0 #权重参数，保留跟随但降低拉扯感
+        offset_from_furthest: 5
+        # ⚠ 2026-09-28 语义修正: 同 PathAlignCritic —— 这是【让位】阈值。
+        #   源码 path_follow_critic.cpp: 距目标 < 本值时直接 return (失效)。
+        #   注意 PathFollowCritic 权重 18.0 是全组最高, 一旦让位,
+        #   末端就只剩 GoalCritic(15.0) 与 GoalAngleCritic(4.0) 主导。
+        threshold_to_consider: 0.10 #距目标小于此值时本 critic 失效
+
+controller_server_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0    #成本地图更新频率
+      publish_frequency: 2.0   #将成本图发布到话题的频率
+      global_frame: odom_combined       #局部代价地图用里程计坐标(全局代价地图仍为map)
+      robot_base_frame: base_footprint  #机器人底座框架
+      use_sim_time: False  #仿真时间
+      rolling_window: true #成本地图是否应随机器人基座框架滚动
+      width: 3             #代价地图的宽度（m）
+      height: 3            #代价地图的高度（m）
+      resolution: 0.05     #代价地图1像素的分辨率，以米为单位
+      footprint: "[ [-0.365, -0.25], [-0.365, 0.25],[0.365,0.25],[0.365, -0.25] ]"  #Manda 车体真实尺寸 0.73m x 0.50m
+      plugins: ["stvl_layer","inflation_layer"] #插件包括:{“三维时空体素层(STVL)”，“膨胀层”}
+      # ============================================================
+      # manda V2.11: 膨胀半径 0.20 -> 0.45 (修复"悬崖式"代价分布)
+      # ------------------------------------------------------------
+      # 事实推导 (footprint.cpp + inflation_layer.hpp + 运行日志):
+      #   footprint "[[-0.365,-0.25],...]" 是相对 base_footprint 的,
+      #   Nav2 会再加 footprint_padding(默认 0.01) -> x±0.375 / y±0.26
+      #   inscribed_radius    = 0.26   (最近边到中心距离)
+      #   circumscribed_radius = sqrt(0.375²+0.26²) = 0.4563
+      # 旧值 0.20 < 0.26 属非法配置, 日志一直在报 ERROR:
+      #   "The configured inflation radius (0.200) is smaller than the
+      #    computed inscribed radius (0.260) of your footprint"
+      #
+      # 【真正的病因】inflation_layer.hpp computeCost(d):
+      #    d == 0            -> LETHAL(254)
+      #    d <= inscribed    -> INSCRIBED(253)   ← 常数, 与 d 无关!
+      #    d >  inscribed    -> 252 * exp(-k*(d-inscribed))
+      #  且 enqueue() 只把 d <= inflation_radius 的 cell 放进膨胀列表。
+      #  于是 inflation_radius=0.20 < inscribed=0.26 时:
+      #    0 ~ 0.20m  : 全部被写成 253  -> 一条 0.20m 厚的纯硬墙
+      #    0.20m 以外 : 膨胀层根本没写 -> 代价 0, 无任何软梯度
+      #  这不是"梯度太窄", 而是**悬崖式**: 要么不可通行, 要么完全自由。
+      #  后果: ① 规划器没有"远离墙"的激励, 1.3m 通道里 0.9m 随便走,
+      #          内侧弧长短 -> 天然切内弯;
+      #        ② MPPI 的 ObstaclesCritic repulsion 项在 cost==0 时跳过,
+      #          贴墙完全不受罚 -> 撞到才猛修 -> 顿挫/停车。
+      #
+      # 【修复原理】把 inflation_radius 抬到明显大于 inscribed_radius,
+      #  才会出现 [inscribed, inflation] 这段指数软梯度:
+      #    0 ~ 0.26m      : 253 硬墙  (车体中心本就该判死, 正确安全边界)
+      #    0.26 ~ 0.45m   : 指数软代价, 越靠墙越高
+      #  1.3m 通道: 中心可走 1.3-2×0.26 = 0.78m,
+      #             两侧各 0.19m 软区, 中间 0.40m 低代价带 -> 自然居中。
+      #  另: MPPI 的 cost_scaling_factor 是"从 cost 反解距离"用的标定值,
+      #     必须等于它所读的 local_costmap 的 cost_scaling_factor。
+      #  三处统一为 3.0 (本处 / global_costmap / MPPI ObstaclesCritic)。
+      #  全局原为 10.0: 衰减过快, 软代价几乎只贴在硬墙边缘 ->
+      #     全局更容易选内侧短路径, 与局部 3.0 形成"全局贴内/局部纠正"拉扯。
+      # ============================================================
+      inflation_layer:                             #膨胀层参数
+        plugin: "nav2_costmap_2d::InflationLayer"  #膨胀层插件。
+        cost_scaling_factor: 3.0                   #成本缩放因子 (与全局/MPPI 统一为 3.0)
+        inflation_radius: 0.30                    #膨胀半径 (2026-09-29: 0.45 -> 0.30, 三处统一; 0.26~0.30 仍有梯度)
+      # ============================================================
+      # 2026-11-11 四轮：VoxelLayer -> SpatioTemporalVoxelLayer(STVL 2.3.4)
+      # ------------------------------------------------------------
+      # 为什么换（依据来自 STVL 本机安装版本，不是照抄别处配置）：
+      #  1) VoxelLayer 只有“射线清除”，对稀疏三维激光容易残留/误清。
+      #     STVL 有专门的 ThreeDimensionalLidarFrustum 模型。
+      #  2) 关键枚举（源码 measurement_reading.h，本机 2.3.4）：
+       #        ModelType { DEPTH_CAMERA = 0, THREE_DIMENSIONAL_LIDAR = 1 }
+      #     ⇒ 默认 0 是“深度相机模型”，对三维激光是错的，必须显式 1。
+      #  3) hFOV：ThreeDimensionalLidarFrustum 里 `_full_hFOV = (_hFOV > 6.27)`；
+      #     默认 horizontal_fov_angle=1.04 rad ≈ 59.6° ⇒ 只会清除一个窄楔形，
+      #     其余方向的旧体素永不失效。Airy 实测水平 360° 无空洞（36 个 10°
+      #     扇区全部有点，每扇区 1814~2394 点），故必须给全周 6.2831853。
+      #  4) vFOV：本机 2.3.4 **只暴露 vertical_fov_angle / vertical_fov_padding，
+      #     没有 vertical_fov_offset**（源码只有 SetVerticalFovAngle）。
+      #     故 frustum 关于传感器水平面对称：|z| <= r*tan(vFOV/2)。
+      #     Airy 实测仰角 0~88.6° 全是回波、0.00% 低于地平 ⇒ 取 vFOV=3.09
+      #     (±88.6°)。下方半球属“从未观测区”，从未被标记，清除是空操作，
+      #     不会把未观测区误当成已观察空闲。
+      #  5) 不再把 /scan 当障碍源（原来 observation_sources = "scan cloud"）：
+      #     /scan 是同一份点云的 ±0.10 m 水平切片（use_inf=True，inf 射线会
+      #     一路清到 range_max），会让“三维层看到的悬空横杆”被 2D 切片清掉；
+      #     而且 /scan 与 cloud 同源，属重复标记。现在 /scan 只给 AMCL 定位用。
+      #  6) 天花板必须挡住：实测原始点云 45% 的点在 z=2.60~2.80 m（天花），
+      #     max_obstacle_height 若放到 2.6 以上会把天花当成障碍铺满整张图。
+      #     ★ 2.00 m 是“排除天花”的保守上界，仍需按现场实测车体最高点下调。
+      # ============================================================
+      # ---- 2026-11-11 五轮：保守化（依据全部来自本机 2.3.4 源码/README）----
+      # ① decay_acceleration：README 明确 "default 0, 1/s^2.
+      #    If laser scanner MUST be 0"。它是"视锥内加速衰减"的系数：
+      #      GetFrustumAcceleration(dt,f) = f * dt^3 / 6
+      #    f≠0 时，只要体素落在视锥内就会被加速抹掉 —— 与"是否真的没东西"
+      #    无关。对三维激光必须为 0，否则等于"按视场猜空闲"。
+      # ② 由此可得一个重要结论：**扩大 vFOV 并不等于修好了半球模型不匹配**。
+      #    f=0 时，视锥内外都走"标称衰减"，视锥只是分支条件不同，
+      #    所以视场上下不对称在当前配置下是**惰性**的（不会造成误清）。
+      #    真正的半球不匹配依旧存在（Airy 看不到地平线以下），
+      #    解决它只能靠物理安装，不能靠参数。
+      # ③ voxel_decay：decay_model 0=linear 时，体素在"最后一次被标记"后
+      #    存活 voxel_decay 秒。Airy 96 线在 5 m 处通道间距约 83 mm，
+      #    同一个 voxel 不一定每帧都被重新命中 ⇒ 5 s 会闪烁。
+      #    取 15 s（README 对局部图推荐 5~15 s 的上界），**待实测后收敛**。
+      # ④ track_unknown_space：true 表示"没观测到就是未知"，不要当空闲。
+      stvl_layer:
+        plugin: "spatio_temporal_voxel_layer/SpatioTemporalVoxelLayer"
+        enabled: True
+        publish_voxel_map: True                    #/local_costmap/voxel_grid 为 PointCloud2
+        observation_sources: "cloud"
+        voxel_size: 0.05
+        voxel_decay: 15.0                          #★ 保守值，待实测（原 5.0 会闪烁）
+        decay_model: 0                             #0=linear 1=exponential 2=persistent
+        observation_persistence: 0.0
+        expected_update_rate: 0.0
+        map_save_duration: 60.0
+        mark_threshold: 0
+        voxel_min_points: 1
+        clear_after_reading: false
+        mapping_mode: false
+        track_unknown_space: true                  #未观测 ≠ 空闲
+        cloud:
+          # 2026-11-24：改为【导航专用】过滤点云。
+          # /rslidar_points 原始数据保持不变（AMCL / FAST-LIO / 建图照旧）。
+          # 过滤只删除 base_footprint 系车体包络（|x|<=0.365, |y|<=0.25,
+          # -0.10<=z<=0.50）内的点；车体外近距墙面/低矮障碍全部保留。
+          # 来由：实测包络内每帧仍有 ~34 个 z≈0.43 的自回波，
+          # 局部代价图出现 3 个 z=0.425 体素落在车体中心。
+          # STVL 的 min_z/max_z 是视锥距离，挡不住这些点。
+          topic: /rslidar_points_nav
+          data_type: PointCloud2
+          model_type: 1                            #1 = THREE_DIMENSIONAL_LIDAR（必须）
+          decay_acceleration: 0.0                  #★ 激光必须为 0（README 明文）
+          # ---- 碰撞高度（★ 依 URDF 推算，仍待现场卷尺实测）----
+          #   manda.xacro: body 碰撞盒 0.73x0.50x0.365，中心 z=0.24
+          #   ⇒ 底盘碰撞盒顶面 = 0.24 + 0.365/2 = 0.4225 m
+          #   雷达/IMU 安装高度 0.3716 m；雷达本体与载荷高度 URDF 未建模
+          #   ⇒ 暂取 0.50 m（=0.4225 + 0.077 余量），**不是最终值**
+          #   之前写 2.00 m 只是为了挡住 2.6 m 天花，那是错的口径：
+          #   它会把净空足够的 1.5 m 横杆也判成障碍。
+          min_obstacle_height: 0.05                #★ 待实测底盘最低点
+          max_obstacle_height: 0.50                #★ 待实测整车含载荷最高点
+          obstacle_range: 6.0                      #实测点云 p50 距离 3.3 m
+          marking: True
+          clearing: True
+          inf_is_valid: false
+          horizontal_fov_angle: 6.2831853          #全周（>6.27 才判 full circle）
+          vertical_fov_angle: 3.09                 #±88.6°，包住 Airy 上半球
+          vertical_fov_padding: 0.0
+          min_z: 0.20                              #视锥最小距离=Airy 盲区
+          max_z: 8.0                               #视锥最大清除半径
+        # ============================================================
+        # 2026-11-11: Airy 3D 点云作为障碍源
+        # ------------------------------------------------------------
+        # ★ 当前默认【关闭】（observation_sources 只有 scan）
+        #   原因（实测 2026-11-11 14:55）：
+        #   Airy 当前是【直立、垂直朝上】安装（垂直 FOV 0.37°~88.57°），
+        #   水平方向几乎没有回波、大量高处结构被投影到水平面。
+        #   启用 cloud 后实测 local_costmap 3m×3m 窗口内占用高达 50.9%
+        #   （取值 86/89/91/95/99/100），车被自身/天花板回波围死，
+        #   导航无法规划。
+        #   同时 /scan（同一点云的水平切片）参与 AMCL 时，
+        #   tools/check_scan_map_fit.py 中位残差 0.492 m（<0.10m 仅 19%），
+        #   定位不可信。
+        #
+        #   启用条件（全部满足后，把本行改成: observation_sources: "scan cloud"）
+        #     1) 雷达改为倒装并抬到 z≈0.55 m（覆盖 0~0.52 m 碰撞高度带），
+        #        或至少确认水平方向有足够近场回波；
+        #     2) tools/check_scan_map_fit.py 中位残差 < 0.06 m；
+        #     3) 启用后 local_costmap 占用率回到合理值（个位数%）。
+        #
+        # 保留 cloud 段是为了“一行切换”，不要删。
+        # ============================================================
+        # ============================================================
+        # 2026-11-11 归因结论（实测，不是推测）：
+        #   启用 cloud 后 local_costmap 3m 窗口占用 35%，
+        #   但 250 个致命格【全部位于离车 0.6~1.5 m】、角度分散在 5 个 30° 扇区
+        #   ⇒ 是真实环境障碍（近处墙面/家具），不是自车点、不是地面、
+        #     不是天花板、不是误投影。
+        #   而 /scan 单独时占用 0%，是因为它的高度带（laser_link ±0.04 m，
+        #   即绝对 z≈0.33~0.41 m）几乎收不到近处回波（近场 <2 m 点为 0），
+        #   只在 3.3~6.7 m 有回波，全部落在 3 m 窗口外。
+        #   ⇒ **不是"3D 把车围死"，而是"/scan 近处本来就看不见"**。
+        #   占用率高是因为 inflation_radius=0.30 / inscribed=0.26 在窄空间里
+        #   本来就会覆盖较大比例（250 个真实障碍格 + 膨胀环 ≈ 1200 格）。
+        # ============================================================
+        # 说明见上方 stvl_layer 注释块（2026-11-11 四轮）。
+        # /scan 已从障碍源移除：它只是同一份点云的 ±0.10 m 切片，
+        # 且 use_inf=True 的 inf 射线会清掉三维层发现的悬空障碍。
+
+      always_send_full_costmap: True                 #是否每次更新时都发送完整的成本图，而不是更新
+  local_costmap_client:
+    ros__parameters:
+      use_sim_time: False
+  local_costmap_rclcpp_node:
+    ros__parameters:
+      use_sim_time: False
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0             #成本地图更新频率
+      publish_frequency: 1.0            #将成本图发布到话题的频率
+      global_frame: map                 #全局框架
+      robot_base_frame: base_footprint  #机器人底座框架
+      use_sim_time: False               #仿真时间 
+      footprint: "[ [-0.365, -0.25], [-0.365, 0.25],[0.365,0.25],[0.365, -0.25] ]"  #Manda 车体真实尺寸 0.73m x 0.50m
+      resolution: 0.05                  #全局地图1像素的分辨率，以米为单位
+      track_unknown_space: true
+      # ============================================================
+      # 2026-11-11: obstacle_layer -> voxel_layer，并加入 Airy 3D 点云
+      # ------------------------------------------------------------
+      # 目的：让"全局绕行"也能看到立体障碍（悬空横杆、货架突出部等），
+      #       而不只依赖 /scan 的一条水平线。
+      # 内存代价（已核算）：地图 654x831 格 x 10 层 ≈ 5.4 MB，可接受。
+      # 注意：VoxelLayer 是 ObstacleLayer 的超集，scan 段参数语义不变。
+      # ============================================================
+      plugins: ["static_layer", "stvl_layer", "inflation_layer"] #静态层 + 三维时空体素层 + 膨胀层
+      # 与 local_costmap 完全一致（model_type / hFOV / vFOV 的依据见局部图注释块）。
+      # 全局图差异只有两点：
+      #   · publish_voxel_map: False — 全局图不必发体素，省带宽
+      #   · max_z: 12.0 — 全局要看到更远的立体障碍（局部只关心 3 m 窗口）
+      # ★ 风险提示：全局图在 map 坐标系下叠加实时光云，
+      #   会把“当前定位误差”直接变成“墙的双重轮廓”。
+      #   实测定位残差 0.25 m 时，静态层墙与 STVL 墙会错开约 0.25 m。
+      #   因此全局 STVL 必须在定位达标（残差<0.06 m）后才可正式使用。
+      stvl_layer:
+        plugin: "spatio_temporal_voxel_layer/SpatioTemporalVoxelLayer"
+        enabled: True
+        publish_voxel_map: False
+        observation_sources: "cloud"
+        voxel_size: 0.05
+        voxel_decay: 30.0                          #★ 全局取 README 15~45 s 区间偏保守值
+        decay_model: 0
+        observation_persistence: 0.0
+        expected_update_rate: 0.0
+        map_save_duration: 60.0
+        mark_threshold: 0
+        voxel_min_points: 1
+        clear_after_reading: false
+        mapping_mode: false
+        track_unknown_space: true
+        cloud:
+          # 2026-11-24：同局部图，改用导航专用过滤点云 /rslidar_points_nav。
+          # 全局图 publish_voxel_map=False，无法直接看体素；此处仅换输入话题。
+          topic: /rslidar_points_nav
+          data_type: PointCloud2
+          model_type: 1                            #1 = THREE_DIMENSIONAL_LIDAR（必须）
+          decay_acceleration: 0.0                  #★ 激光必须为 0
+          min_obstacle_height: 0.05                #★ 待现场实测
+          max_obstacle_height: 0.50                #★ 同局部图：碰撞高度，不是天花高度
+          obstacle_range: 10.0
+          marking: True
+          clearing: True
+          inf_is_valid: false
+          horizontal_fov_angle: 6.2831853
+          vertical_fov_angle: 3.09
+          vertical_fov_padding: 0.0
+          min_z: 0.20
+          max_z: 12.0
+      static_layer: #静态层参数
+        plugin: "nav2_costmap_2d::StaticLayer"     #静态层插件
+        map_subscribe_transient_local: True
+      inflation_layer: #膨胀层参数
+        plugin: "nav2_costmap_2d::InflationLayer"  #膨胀层插件
+        # manda V2.11: 10.0 -> 3.0, 与 local_costmap / MPPI 严格统一。
+        # 原 10.0 衰减过快, 软代价几乎只贴在硬墙(0.26m)边缘, 全局规划器
+        # 感受不到"靠墙有代价" -> 在弧形通道里选内侧短路径;
+        # 而局部 MPPI 用 3.0 认为靠墙代价高 -> 全局贴内/局部纠正互相拉扯,
+        # 表现为左右修正、顿挫甚至停车。统一后两层代价分布一致。
+        cost_scaling_factor: 3.0                   #成本缩放因子 (与局部/MPPI 统一为 3.0)
+        # ══ 2026-10-26 修: 0.30 -> 0.45（只改全局，local/MPPI 保持 0.30）══
+        # 现场事故：过门时车心 y=+0.100，通道中心 y=-0.025，偏左 12.5 cm 蹭门框。
+        # 根因（用 16:08 的 bag + 代价公式定量算过）：
+        #   门口通道半宽只有 0.3815 m（代价图实测），而 inflation_radius=0.30，
+        #   于是通道中间存在 cost 恒为 0 的【中性带】：
+        #     车心 y ∈ [-0.040, +0.110]（宽 0.150 m）内 cost 全 0
+        #   Smac 的代价公式 (node_hybrid.cpp: getTraversalCost)：
+        #     travel_cost = dist * (1.0 + cost_penalty(2.0) * cost/252)
+        #   中性带内每米系数全是 1.000，规划器没有任何"居中"的动机，
+        #   只能按"路径最短"选线；而 WP3 在门心左前方 48°，
+        #   于是必然贴着左侧走（实测 x=5.33 处 y=+0.091）。
+        # 改成 0.45 后（中性带消失，处处有梯度）：
+        #   车心 y=+0.030 → cost=176（碗底，正好是通道中心 +0.0315）
+        #   车心 y=+0.070 → cost=196（现在的位置，每米多付 16% 代价）
+        #   车心 y=+0.100 → cost=215（现在实车位置，每米多付 31%）
+        #   ⇒ 往左省的那 5 cm 路径完全抵不过代价差，路径被推回中间。
+        # ⚠ 为什么只管全局：
+        #   · 全局 = Smac 规划，决定"路径走哪" ← 本次要改的就是这个
+        #   · 局部 = MPPI 跟踪，其 cost_scaling_factor 必须与 MPPI 的
+        #     ObstaclesCritic 严格相等（那边用 dist=(k*inscribed-log(cost)
+        #     +log(253))/k 反解距离），乱改会破坏标定；且路径居中后
+        #     MPPI 只需跟着走，不需要它自己再居中。
+        # ⚠ inflation_radius 只控制"膨胀延伸多远"，不会产生新的 253，
+        #   所以不会让任何地方变成不可通行，也不会引起规划失败。
+        inflation_radius: 0.45                    #膨胀半径 (2026-10-26: 全局 0.30 -> 0.45，消除门口中性带；local/MPPI 仍为 0.30)
+      always_send_full_costmap: True               #是否每次更新时都发送完整的成本图，而不是更新
+  global_costmap_client:
+    ros__parameters:
+      use_sim_time: False
+  global_costmap_rclcpp_node:
+    ros__parameters:
+      use_sim_time: False
+
+map_server:
+  ros__parameters:
+    use_sim_time: False
+    yaml_filename: "WHEELTEC.yaml"   #Manda 保存地图路径
+
+map_saver:
+  ros__parameters:
+    use_sim_time: False
+    save_map_timeout: 5.0                #尝试保存地图的超时时间（秒）
+    free_thresh_default: 0.196           #Manda 建图 free_thresh
+    occupied_thresh_default: 0.65        #占用网格的占用空间最小概率阈值
+    map_subscribe_transient_local: True  #地图话题的 QoS 设置
+
+planner_server: #规划器服务器参数
+  ros__parameters:
+    # manda V2.08: 只保留一个规划器 (原 ForwardPlanner + ManeuverPlanner 已合并)。
+    # 为什么选 REEDS_SHEPP 而不是 DUBIN:
+    #   规划模型  前进  倒车  死胡同退出
+    #   DUBIN     ✅    ❌    ❌ 无法保证
+    #   REEDS_SHEPP ✅   ✅    ✅ 空间允许时可以
+    # "进入死胡同还能出来"的不可回避条件: 必须允许受控倒车。
+    # reverse_penalty 只在 REEDS_SHEPP 下有效, 2.0 表示正常偏向前进,
+    # 但在必要时仍允许倒车。原地旋转替代不了倒车 —— 狭窄死胡同可能没有
+    # 足够空间让 0.73m × 0.50m 车体旋转。
+    planner_plugins: ["HybridPlanner"]
+    use_sim_time: False
+    expected_planner_frequency: 1.0     #预期的规划器频率。如果当前频率小于预期频率，则显示警告消息。
+    HybridPlanner:
+      plugin: "nav2_smac_planner/SmacPlannerHybrid" #Smac Hybrid-A* 规划器
+      # ★【2026-10-23 修正】tolerance: 0.10 -> 0.03 ★
+      # ------------------------------------------------------------
+      # 这个参数的含义：规划器只要搜索到距目标 <= tolerance 的节点就停止，
+      # 因此【路径终点可以距真实目标最多 tolerance 米】。
+      # 原来 tolerance=0.10，而航点程序的到点验收阈值也是 0.10 —— 两者相等。
+      # 后果（2026-10-23 现场，航点3）：
+      #   · 车走到路径终点（距目标 0.09996 m），controller 判 Reached the goal
+      #   · 航点程序按"车距真实目标"验证 → 0.09996~0.1004 正好卡在 0.10 边界
+      #   · 精修重新发目标 → 规划器【又在 0.10 m 处停下】
+      #     → controller 收到目标后 1 毫秒就判 Reached the goal（日志实证）
+      #     → 位置完全没变，2 次精修白做 → 判失败退出
+      # 修法：规划器容差收紧到 0.03（路径真正走到目标附近），
+      #       验收阈值留给"刹停滑行 + AMCL 抖动"（见航点程序 position_tolerance_m）。
+      # ⚠ 不要让 tolerance 与航点验收阈值相等或接近，否则必然卡边界。
+      tolerance: 0.03                      # 规划容差 (单位m) (2026-10-23: 0.10 -> 0.03)
+      downsample_costmap: false           # 是否将代价图下采样至另一个分辨率以进行搜索
+      downsampling_factor: 1              # 对代价图进行下采样的乘数因子
+      allow_unknown: false                # 允许在未知空间搜索
+      max_iterations: 1000000             # 失败前搜索的最大迭代次数
+      max_on_approach_iterations: 1000    # 在公差范围内尝试达到目标的最大迭代次数
+      # manda V2.20 (2026-09-17): 5.0 -> 3.0 —— 脱困提速
+      #   窄通道里若 5s 搜不出路径, 3s 基本也搜不出 (失败原因是
+      #   "起点在致命空间", 与搜索时长无关, 加长只是白等)。
+      #   BT 的 RecoveryNode retries=1, 故每轮最多试 2 次 ->
+      #   每次失败省 2s, 每轮重规划省约 4s; 实测 3 轮脱困共省~12s。
+      max_planning_time: 3.0              # 规划器进行规划、平滑和上采样的最大时间（以秒为单位）
+      # manda V2.10: 改回 DUBIN (只生成前进路径)!
+      # ------------------------------------------------------------
+      # 为什么从 REEDS_SHEPP 改回 DUBIN:
+      #   REEDS_SHEPP 会把"倒车"当作与前进平等的候选。当起点与终点共线
+      #   (例如 去 A 点后回起点), 直线倒车是代价最低的解, 于是出现
+      #   "全程一直倒车" —— 这不是 bug 而是 REEDS_SHEPP 的最优解,
+      #   但不符合使用预期。
+      #   DUBIN 只能前进, 从根上禁掉了"把倒车当常规路径"这件事。
+      # 代价(必须知道):
+      #   1. 目标在车后方时, DUBIN 只能规划"前进绕大弯"返回;
+      #      如果空间不够掉头(需要直径 2×minimum_turning_radius = 2m), 规划失败。
+      #   2. 失败后由行为树执行 Spin 旋转 90°，再重新规划。
+      #   3. reverse_penalty 在 DUBIN 下不再起作用 (保留仅为切换回去时省事)。
+      motion_model_for_search: "DUBIN"
+      cost_travel_multiplier: 2.0         #应用于搜索以避开高成本区域的成本乘数。
+      angle_quantization_bins: 72         #用于 SE2 搜索的角度箱数量。
+      analytic_expansion_ratio: 3.5       #规划器将尝试以与该值和最小启发式方法成比例的频率完成分析扩展。
+      analytic_expansion_max_length: 4.0  #分析扩展最大长度(R=0.5m, 8倍半径)
+      analytic_expansion_max_cost: 200.0
+      minimum_turning_radius: 0.50        #Manda 最小转弯半径, 与 MPPI AckermannConstraints.min_turning_r 严格统一
+      reverse_penalty: 2.0                #仅在 REEDS_SHEPP 下有效; 当前用 DUBIN, 此值不起作用
+      change_penalty: 0.0                 #如果在搜索中改变方向（例如从左到右），则对 SE2 节点应用启发式惩罚。
+      non_straight_penalty: 1.20          #如果在非直线方向上搜索，则对 SE2 节点应用启发式惩罚。
+      cost_penalty: 2.0                   #应用于 SE2 节点的姿势成本的启发式惩罚。
+      lookup_table_size: 20.0               #距离窗口的缓存大小
+      cache_obstacle_heuristic: True        #缓存障碍启发式
+      smooth_path: true
+      smoother:
+        max_iterations: 1000 #平滑器平滑路径的最大迭代次数，以限制潜在的计算。
+        w_smooth: 0.3 #应用于平滑数据点的平滑权重
+        w_data: 0.2 #应用权重平滑以保留原始数据信息
+        tolerance: 1.0e-10 #终止平滑会话的参数容差变化量
+
+planner_server_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: false
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10 #TF transform tolerance.
+      max_its: 1000
+      do_refinement: True
+
+# ============================================================
+# manda: 行为服务器
+# ============================================================
+behavior_server:
+  ros__parameters:
+    use_sim_time: False
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 10.0
+    # ============================================================
+    # Spin 仅用于恢复：行为插件会在局部代价图上逐步碰撞检查，
+    # 通过后才发布纯角速度；底盘桥再由 enable_spin_mode 和 0x04
+    # 状态机执行该意图。起点处于致命空间或旋转扫掠碰撞时 Spin
+    # 会失败，BT 随后走 Wait 并重新规划，不把失败误报为已脱困。
+    # ============================================================
+    behavior_plugins: ["spin", "wait"]
+    # ★★★ 2026-10-23 实测修正：这三个参数必须在【节点级】★★★
+    # ------------------------------------------------------------
+    # 【证据】Humble 1.1.20 的 libnav2_spin_behavior.so 里，
+    #   Spin::configure() 用的是
+    #       node_->declare_or_get_parameter("max_rotational_vel", 1.0)
+    #   —— 裸参数名，不带 "<plugin_id>." 前缀。（`strings` 只看到裸名，
+    #   没有任何 "%s.max_rotational_vel" 形式。）
+    # 【运行时验证】把变量放在下面的 spin: 里时：
+    #       ros2 param get /behavior_server spin.max_rotational_vel
+    #         -> Parameter not set        ← 根本没被声明
+    #       ros2 param get /behavior_server max_rotational_vel
+    #         -> Double value is: 1.0     ← 实际生效的是默认值
+    #   也就是说放在 spin: 下面【被静默忽略】，一直跑在 1.0/0.4/3.2。
+    # 【实测后果】2026-10-23 小角度自旋实测（tools/spin_handover_probe.py）:
+    #       下发 8.59° -> 实际 17.62° 过冲 +9.03°
+    #       /cmd_vel 上出现 wz=+0.97980 = sqrt(2*3.2*0.15)
+    #   0.9798 rad/s 是底盘 max_spin_angular_vel(0.20) 的 4.9 倍，
+    #   被底盘桥静默削顶后才执行；同时 nav2 以为能按 3.2 rad/s² 减速，
+    #   而底盘 max_angular_accel 只有 0.3 rad/s²（差 10 倍）-> 必然过冲。
+    # 【取值依据】三者必须与底盘 manda_param.yaml 严格一致：
+    #   max_rotational_vel  = max_spin_angular_vel  = 0.20
+    #   rotational_acc_lim  = max_angular_accel     = 0.30
+    #   min_rotational_vel  <  max_rotational_vel（默认 0.4 > 0.2 会自相矛盾）
+    # ------------------------------------------------------------
+    max_rotational_vel: 0.20
+    min_rotational_vel: 0.05
+    rotational_acc_lim: 0.30
+    spin:
+      plugin: "nav2_behaviors/Spin"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    global_frame: odom_combined
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.2
+    simulate_ahead_time: 2.0
+behavior_server_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+# ============================================================
+# manda V2.09: 速度平滑器
+# ------------------------------------------------------------
+# 作用: 在控制器/行为服务器与底盘之间再做一层限速 + 限加速度 + 插值,
+#       避免突然加速和电机冲击。链:
+#   controller_server / behavior_server
+#        ↓  /cmd_vel_nav
+#   velocity_smoother
+#        ↓  /cmd_vel
+#   chassis_bridge_node
+#
+# 取值依据(均 <= 底盘上限, 不得越界):
+#   max_velocity <= 底盘 max_forward_speed/max_reverse_speed/max_angular_vel
+#   max_accel    <= 底盘 max_linear_accel/max_angular_accel
+# 减速度比加速度大 —— 兼顾丝滑起步与准确停车:
+#   以 v=0.2 m/s、a=0.22 m/s² 估算制动距离 d = v²/(2a) ≈ 9.1 cm,
+#   (2026-09-28 提速后更新; 原 v=0.15/a=0.30 时为 3.8cm,
+#    现降到 0.2/0.22 是因为提速到 0.2 m/s 后制动距离变长,
+#    保留余量避免“越过目标”)
+# scale_velocities=true: 同时缩放 vx/wz, 尽量保持曲率关系 R=v/w
+#   (若只限 vx 不限 wz, 转弯半径会变小, 可能超底盘 R_min)。
+# feedback=OPEN_LOOP: 用上一拍命令当作当前速度, 不依赖 odom。
+#   odom_topic 仍写对, 以后改 CLOSED_LOOP 时不用再排查。
+# ============================================================
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: False
+    smoothing_frequency: 20.0
+    scale_velocities: True
+    feedback: "OPEN_LOOP"
+    # manda 2026-09-28: [0.10,0.0,0.20] -> [0.20,0.0,0.40] —— 随 vx_max/wz_max 同步抬升。
+    #   ⚠ 本项是第二道闸: 若只改 MPPI 的 vx_max 而不改这里, 速度会被静默削回 0.10。
+    #   必须与底盘 max_forward_speed(0.2) / max_angular_vel(0.4) 保持一致。
+    #   wz 轴同时抬到 0.40, 保证 R = 0.2/0.4 = 0.50m 在平滑器这一层不被破坏
+    #   (scale_velocities=true 会同时缩放 vx/wz, 上限不等比就改变曲率)。
+    max_velocity: [0.20, 0.0, 0.40]
+    # ============================================================
+    # ★ 2026-10-26：Vy 上限为什么仍然是 0.0 ★
+    # ------------------------------------------------------------
+    # velocity_smoother 只服务 Nav2（NavigateToPose / FollowPath / Spin），
+    # 这条链路【永远不产生横向速度】—— MPPI 是 Ackermann 模型，wz 另算。
+    #
+    # 横移【不经过本平滑器】：CrabToPose → /cmd_vel_crab → 底盘桥，
+    # 由桥内的 CrabRamp（合速度加速度/减速度/方向突变限制）+ 0x402 出口
+    # 合速度限幅负责，参数在 turn_on_wheeltec_robot_01/config/manda_param.yaml：
+    #     crab_max_speed / crab_max_vx / crab_max_vy /
+    #     crab_max_accel / crab_max_decel / crab_max_dir_change_deg
+    # 这样做的原因：
+    #   ① scale_velocities=true 会按各轴比例整体缩放，若这里给了 Vy 上限，
+    #      横移帧会被这条"只懂阿克曼"的平滑器二次拉长停车尾巴；
+    #   ② 两个平滑器串联会让停止延迟叠加，违反"首帧零速立即生效"。
+    #
+    # ⚠ 若将来改成"横移也走本平滑器"，必须同时：
+    #      max_velocity: [0.20, 0.05, 0.40]
+    #      min_velocity: [0.00, -0.05, -0.40]
+    #      max_accel:    [0.20, 0.05, 0.30]
+    #      max_decel:    [-0.22, -0.05, -0.32]
+    #   并确认 deadband_velocity[1] 为 0，否则纯横移会被逐轴死区砍成 0。
+    # ============================================================
+    # min_velocity[0] 必须容纳 BackUp 的倒车速度 (backup_speed = 0.05),
+    # 否则 BackUp 发出的 -0.05 会被平滑器直接压成 0 -> 完全无法倒车脱困。
+    # manda V2.21 (2026-09-21): -0.05 -> 0.0 —— <BackUp> 已从行为树与
+    #   behavior_plugins 中移除, 不再需要倒车通道, 改为彻底禁止倒车。
+    #   (倒车物理上仍可达: DUBIN 只生成前进路径, 且 allow_reverse=false)
+    # manda 2026-09-28: wz 下限 -0.20 -> -0.40, 与 max_velocity[2] 对称。
+    min_velocity: [0.0, 0.0, -0.40]
+    # manda V2.11: 随 MPPI 降速一同下调 (0.15/0.30 -> 0.10/0.15),
+    # 均 <= 底盘 max_linear_accel(0.2) / max_angular_accel(0.3), 不会被静默削顶。
+    # manda 2026-09-28: [0.10,0,0.15] -> [0.2,0,0.3] —— 随提速同步抬升。
+    #   原 0.10 m/s² 从 0 加速到 0.2 m/s 需 2.0s, 提速后起步明显变肉。
+    #   现 0.2 m/s² 需 1.0s; 与底盘 max_linear_accel(0.2)/max_angular_accel(0.3) 相等。
+    #   角轴: 0 -> 0.4 rad/s 需 1.33s, 与线轴到达时间量级匹配。
+    max_accel: [0.2, 0.0, 0.3]
+    max_decel: [-0.22, 0.0, -0.32]
+    # ============================================================
+    # manda V2.19: 死区 0 -> [0.02, 0.0, 0.05] (取消终点抖动的第二道闸)
+    # ------------------------------------------------------------
+    # velocity_smoother.cpp 尾部 (smootherTimer):
+    #   cmd_vel->linear.x  = fabs(...) < deadband[0] ? 0.0 : ...;
+    #   cmd_vel->angular.z = fabs(...) < deadband[2] ? 0.0 : ...;
+    # => |Vx| < 0.02 或 |Vz| < 0.05 的命令被**改写为精确 0**,
+    #    从根上掐掉 MPPI 在终点产生的"微小往复修正"。
+    #    这是容差之外的第二道保险: 即使某次没判定到点, 车也不会原地蹭。
+    #
+    # 安全边界 (三处都已核对, 不得越界):
+    #   · deadband[0]=0.02 < BackUp 的 backup_speed 0.05 -> 倒车脱困仍能通过
+    #   · deadband[0]=0.02 > 底盘 min_moving_speed 0.005 -> 不会出现
+    #     "上游发 0.01、底盘判为不走"的灰区
+    #   · deadband[2]=0.05: 正常转弯 wz = vx/R, R=0.50~1.5m 时为 0.067~0.20,
+    #     均高于 0.05 -> 常规转弯不受影响
+    #
+    # ⚠⚠ 2026-09-17 复测修正: wz 死区 0.05 -> 0.02 (原 0.05 会伤害窄通道!)
+    # ------------------------------------------------------------
+    # 实测证据 (底盘 [DRIVE] 日志 cmd(vx,wz) 统计):
+    #   V2.09 时期 / 未加死区 : 行驶样本中"纯直行(wz 恰为 0)" 占 11% / 28%
+    #   加 0.05 死区后        : 占 80% / 83%
+    # => 死区把大量**转向修正**直接压成了直行。
+    #
+    # 为什么这对"狭小通道"致命:
+    #   wz 死区 0.05 意味着曲率半径 R = vx/|wz| > 0.10/0.05 = 2.0m 的
+    #   转向修正**全部被抹掉**。通道里最需要的恰恰是这种"轻微回正"
+    #   (R = 2~5m), 被抹掉后 MPPI 的细调失效 -> 车贴墙走 / 走不直 -> 撞墙重规划。
+    #   注意: 这不是"终点抖动"的来源 —— 抖动是 MPPI 在终点反复采样造成的,
+    #   正确对策是放宽 yaw 容差 (已做) 与 failure_tolerance (已做),
+    #   不该靠砍掉转向能力来解决。
+    #
+    # 现值 0.02 rad/s: 只抹掉 R > 5.0m 的修正 (即几乎等于直线),
+    #   保留窄通道所需的小幅回正; 仍能滤掉 1 LSB 级噪声 (量化步长约 0.001)。
+    # 若终点仍有微小抖动, 优先调 yaw 容差 / GoalAngleCritic, 不要再加 wz 死区。
+    # ============================================================
+    # ★★★ 2026-09-21: 0.02 -> 0.0 (终点"锁死不动"的根因修复) ★★★
+    # ------------------------------------------------------------
+    # 【根因】死区是【逐轴独立】施加的 (velocity_smoother.cpp:284-289):
+    #     linear.x  = fabs(x) < deadband[0] ? 0.0 : x;
+    #     angular.z = fabs(z) < deadband[2] ? 0.0 : z;
+    #   它会把一个【合法的阿克曼小圆弧】拆成【非法的纯旋转】:
+    #     MPPI 输出 (vx=0.018, wz=0.036)  -> R = 0.018/0.036 = 0.50m 合法
+    #     死区: vx 0.018 < 0.02 -> 砍成 0 ; wz 0.036 > 0.02 -> 原样保留
+    #     实际下发 (vx=0, wz=0.036)      -> 底盘判为纯旋转 -> 归零
+    #   => 车在终点附近彻底停死, yaw 永远收敛不了, 15s 后 progress 超时
+    #      -> Abort -> BT 执行 BackUp -> 用户看到"不动 + 倒退"。
+    #
+    # 【日志实证】(2026-09-21 20:11 会话, 目标 4.01,-0.04)
+    #   注: 当时的两处日志标签 [ACKERMANN-CLAMP] 现已不复存在,
+    #       重命名为更中性的:
+    #         [ACKERMANN-STOP]  低速命令归零 (sendVelocityCommand / cmdVelCallback)
+    #         [ACKERMANN-CURVE] 曲率限幅      (sendVelocityCommand)
+    #       原因: 旧名"CLAMP/拒绝纯旋转"会把"极低速圆弧"误报成"纯旋转",
+    #             导致排查时误以为底盘切到了 0x04。
+    #   t=2745.07 [CMD] in(0.054,0.047) out(0.054,0.047)   ← 正常减速进点
+    #   t=2746.12 [CMD] in(0.000,0.036) -> 低速命令归零 -> (0,0)
+    #   t=2771~2800 每秒 1 次归零告警, wz=0.0200~0.0289 (30+ 次)
+    #   t=2786.34 Failed to make progress / Reached the goal = 0 (从未判定到点)
+    #   指纹: wz 精确出现在 0.0200/0.0201/0.0203 —— 紧贴死区边缘即此闸门。
+    #
+    # 【为何改 0.0 而不是"调小"】只要 deadband[0] 与 deadband[2] 量级可比,
+    #   就存在一组合法圆弧被判死 (临界: |vx| < db0 而 |wz| > db2)。
+    #   要根治必须让 vx 轴不再单独砍值 => 归零。
+    #
+    # 【代价与兜底】MPPI 在终点的微小往复命令会重新通过。
+    #   但此前的"抖动"本质就是"修正被截断后反复重试", 现在修正能一次生效
+    #   -> 进入容差 -> SimpleGoalChecker 判定成功 -> publishZeroVelocity()。
+    #   若终点仍有微小抖动 => 先调 PreferForwardCritic.cost_weight (2.0 -> 25.0)
+    #   或 GoalAngleCritic, 不要回抬本值 (回抬即复发死锁)。
+    # ⚠ 仅"要一个很小死区"时, 上限是 0.005 (远小于底盘 min_moving_speed 0.005
+    #   的整数倍量级); 绝不回到 0.02。
+    # ============================================================
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+    odom_topic: "/odom_combined"
+    odom_duration: 0.1
+
+velocity_smoother_rclcpp_node:
+  ros__parameters:
+    use_sim_time: False
+
+robot_state_publisher:
+  ros__parameters:
+    use_sim_time: False
+
+waypoint_follower:
+  ros__parameters:
+    loop_rate: 20 #循环速率
+    stop_on_failure: false #如果单个航点失败，是否使操作任务失败。如果为 false，将继续到下一个航点。
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: True
+      waypoint_pause_duration: 200 #机器人到达每个航点后休眠/等待的时间（以毫秒为单位）

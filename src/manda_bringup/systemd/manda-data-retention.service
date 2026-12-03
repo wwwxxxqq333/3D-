@@ -1,0 +1,21 @@
+# 数据滚动清理：由 manda-data-retention.timer 周期触发
+#
+# 仅清理本工程约定命名的旧备份/临时文件/旧日志，
+# 不删除航点主文件 current_position.json，
+# 不删除 pose_memory 的 last_pose.json / last_pose.backup.json。
+
+[Unit]
+Description=manda data retention (rolling cleanup of old backups and logs)
+After=local-fs.target
+RequiresMountsFor=/nvme/sunrise/manda_cpy
+
+[Service]
+Type=oneshot
+User=sunrise
+Group=sunrise
+Environment=HOME=/home/sunrise
+Environment=KEEP_BACKUPS=20
+Environment=KEEP_LOG_DAYS=7
+ExecStart=/nvme/sunrise/manda_cpy/install/manda_bringup/lib/manda_bringup/prune_old_data.sh
+Nice=10
+IOSchedulingClass=idle

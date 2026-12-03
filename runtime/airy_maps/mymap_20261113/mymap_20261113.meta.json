@@ -1,0 +1,226 @@
+{
+  "format": "manda-airy-map-group/v2",
+  "name": "mymap_20261113",
+  "created": "2026-11-13T16:22:01",
+  "method": "逐帧 3D 体素占据更新后按碰撞高度带投影（不是\"融合 PCD + 单一 origin\"）",
+  "frame_id": "camera_init",
+  "bag": {
+    "path": "/nvme/sunrise/manda_cpy/runtime/airy_maps/lio_20261113-155859_bag",
+    "cloud_topic": "/cloud_registered",
+    "odom_topic": "/Odometry",
+    "topics": [
+      "/Odometry",
+      "/cloud_registered",
+      "/path",
+      "/tf",
+      "/tf_static"
+    ],
+    "frames_used": 6654
+  },
+  "nav2_map": {
+    "file": "mymap_20261113.pgm",
+    "yaml": "mymap_20261113.yaml",
+    "width": 193,
+    "height": 173,
+    "resolution": 0.05,
+    "origin": [
+      -3.2,
+      -4.05,
+      0.0
+    ]
+  },
+  "collision_band": {
+    "relative_to_robot_m": [
+      0.05,
+      0.5
+    ],
+    "in_camera_init_m": [
+      -0.326533,
+      0.125709
+    ],
+    "base_footprint_in_camera_init": {
+      "x": -0.171119,
+      "y": -0.001712,
+      "z": -0.375412,
+      "yaw_rad": -0.001082
+    },
+    "reference_frame": "base_footprint（z=0 为车体底面参考）",
+    "basis": "相对车体的碰撞高度，经 8 角点包络换算到 camera_init；整车最高点与离地间隙仍需现场实测后收敛"
+  },
+  "voxel": {
+    "file": "mymap_20261113.voxels.npz",
+    "size_m": 0.1,
+    "occupied_voxels_full_3d": 46248,
+    "occupied_voxels_nav_band": 5175,
+    "frame_id": "camera_init",
+    "height_cropped": false,
+    "note": "完整三维地图不裁剪；高度裁剪只作用于导航二维导出"
+  },
+  "band_transform": {
+    "world_z_min": -0.326533,
+    "world_z_max": 0.125709,
+    "relative_z_band_m": [
+      0.05,
+      0.5
+    ],
+    "method": "把相对高度带的 8 个角点用 T_world_base 变换到 camera_init，取 z 的 min/max（保守包络）",
+    "assumption": "水平范围取 ±1 m 只是为了让角点覆盖到倾斜造成的 z 展宽；若现场地面坡度大或车体俯仰变化大，应按帧重算"
+  },
+  "pairing": {
+    "tolerance_sec": 0.05,
+    "clouds_raw": 6654,
+    "clouds_dup_dropped": 0,
+    "odoms_raw": 6654,
+    "odoms_dup_dropped": 0,
+    "clouds": 6654,
+    "odoms": 6654,
+    "paired": 6654,
+    "n_exact_stamp": 6654,
+    "n_within_tolerance": 0,
+    "n_unmatched": 0,
+    "dt_median_ms": 0.0,
+    "dt_max_ms": 0.0,
+    "odom_reused_count": 0,
+    "odom_reused_frames": 0,
+    "odom_max_reuse": 1,
+    "cloud_not_camera_init": 0
+  },
+  "projection": {
+    "occupied_cells": 7390,
+    "free_cells": 18134,
+    "unknown_cells": 7865,
+    "occupied_ratio": 0.2213,
+    "free_ratio": 0.5431,
+    "unknown_ratio": 0.2356,
+    "n_points_in_band": 3801175,
+    "n_ray_points": 2535238
+  },
+  "start_pose": {
+    "formula": "T_world_base = T_world_imu · T_imu_lidar · inverse(T_base_lidar)，再左乘 base_footprint→base_link",
+    "inputs": {
+      "first_odom_pos": [
+        0.013797,
+        -0.002096,
+        -0.003696
+      ],
+      "first_odom_R": [
+        0.999999,
+        0.001082,
+        -0.000628,
+        -0.001082,
+        0.999999,
+        -0.000494,
+        0.000627,
+        0.000494,
+        1.0
+      ],
+      "extrinsic_T_L_I": [
+        0.07685,
+        0.0,
+        0.0
+      ],
+      "extrinsic_R_L_I": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "laser_xyz_in_base_link": [
+        0.262,
+        0.0,
+        0.3716
+      ],
+      "laser_rpy_in_base_link": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "lidar_origin_in_camera_init": [
+      0.090647,
+      -0.002179,
+      -0.003648
+    ],
+    "lidar_rpy_in_camera_init_rad": {
+      "roll": 0.000494,
+      "pitch": -0.000627,
+      "yaw": -0.001082
+    },
+    "T_world_base": [
+      [
+        0.999999,
+        0.001082,
+        -0.000628,
+        -0.171119
+      ],
+      [
+        -0.001082,
+        0.999999,
+        -0.000494,
+        -0.001712
+      ],
+      [
+        0.000627,
+        0.000494,
+        1.0,
+        -0.375412
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "base_footprint_in_camera_init": {
+      "x": -0.171119,
+      "y": -0.001712,
+      "z": -0.375412,
+      "yaw_rad": -0.001082
+    },
+    "note": "这是「建图起始时刻」的车体位姿，**不代表现在的车在哪**。manda init 只有在「确认车就在建图起点」时才应采用它。由实测位姿 + 配置外参 + URDF 安装尺寸(含 rpy) 推导，不是硬编码。"
+  },
+  "source": {
+    "fastlio_config": "/nvme/sunrise/manda_cpy/install/manda_3d_perception/share/manda_3d_perception/config/fastlio_airy.yaml",
+    "extrinsic_status": "urdf_nominal_not_measured",
+    "point_filter_num": 6,
+    "urdf_offsets": {
+      "laser_link": {
+        "xyz": [
+          0.262,
+          0.0,
+          0.3716
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "/nvme/sunrise/manda_cpy/src/wheeltec_robot_urdf_01/wheeltec_robot_urdf_01/urdf/manda.xacro"
+      },
+      "imu_link": {
+        "xyz": [
+          0.18515,
+          0.0,
+          0.3716
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "/nvme/sunrise/manda_cpy/src/wheeltec_robot_urdf_01/wheeltec_robot_urdf_01/urdf/manda.xacro"
+      }
+    },
+    "lidar": "RoboSense Airy, /rslidar_points",
+    "imu": "/imu/data_raw (原独立 WIT IMU)"
+  },
+  "files": {
+    "pgm_sha256": "a5c28bf7316a7409de82306b920093ad7083933ee440c43b66eef8e0d81309bf"
+  }
+}

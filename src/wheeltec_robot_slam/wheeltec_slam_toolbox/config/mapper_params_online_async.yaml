@@ -1,0 +1,80 @@
+slam_toolbox:
+  ros__parameters:
+
+    # Plugin params
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: None
+
+    # ROS Parameters
+    odom_frame: odom_combined
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan
+    mode: mapping #localization
+
+    # if you'd like to immediately start continuing a map at a given pose
+    # or at the dock, but they are mutually exclusive, if pose is given
+    # will use pose
+    #map_file_name: test_steve
+    # map_start_pose: [0.0, 0.0, 0.0]
+    #map_start_at_dock: true
+
+    debug_logging: false
+    throttle_scans: 1
+    transform_publish_period: 0.05 # manda: 20Hz, 解决 map 坐标系下点云断裂问题
+    map_update_interval: 1.0  # manda: 建图期 RViz 要能看到地图长，5s 太顿
+    resolution: 0.05
+    max_laser_range: 25.0 # 雷达最大使用范围（m）
+    # ★ 参数名必须是 min_laser_range（不是 minimum_laser_range）。
+    #   实测 2026-11-24：Airy 安装件在 laser_link 系 z≈+0.05~+0.09、
+    #   半径 0.21~0.28 m 有固定自回波（随车移动 ⇒ 建图拖出鬼影），
+    #   故最小距离抬到 0.30 m，与 airy_sensors.launch.py 的 scan_range_min 一致。
+    #   这里取 0.28 而不是 0.30：slam_toolbox 用 “param >= scan.range_min”
+    #   就告警，写成 0.30 会刷 “exceeds the capabilities” 警告。
+    min_laser_range: 0.28
+    minimum_time_interval: 0.5
+    transform_timeout: 0.5 # manda: 放宽 TF 等待, 避免算力波动时丢弃雷达帧
+    tf_buffer_duration: 30.
+    stack_size_to_use: 40000000 #// program needs a larger stack size to serialize large maps
+    enable_interactive_mode: true
+
+    # General Parameters
+    use_scan_matching: true
+    use_scan_barycenter: true
+    minimum_travel_distance: 0.1   # manda: 更小的移动阈值, 转弯时也能持续建图
+    minimum_travel_heading: 0.174  # manda: ~10度
+    scan_buffer_size: 10
+    scan_buffer_maximum_scan_distance: 10.0
+    link_match_minimum_response_fine: 0.1  
+    link_scan_maximum_distance: 1.5
+    loop_search_maximum_distance: 3.0
+    do_loop_closing: true 
+    loop_match_minimum_chain_size: 10           
+    loop_match_maximum_variance_coarse: 3.0  
+    loop_match_minimum_response_coarse: 0.35    
+    loop_match_minimum_response_fine: 0.45
+
+    # Correlation Parameters - Correlation Parameters
+    correlation_search_space_dimension: 0.5
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1 
+
+    # Correlation Parameters - Loop Closure Parameters
+    loop_search_space_dimension: 8.0
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+
+    # Scan Matcher Parameters
+    distance_variance_penalty: 0.5      
+    angle_variance_penalty: 1.0    
+
+    fine_search_angle_offset: 0.00349     
+    coarse_search_angle_offset: 0.349   
+    coarse_angle_resolution: 0.0349        
+    minimum_angle_penalty: 0.9
+    minimum_distance_penalty: 0.5
+    use_response_expansion: true

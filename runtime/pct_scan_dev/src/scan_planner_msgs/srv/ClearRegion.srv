@@ -1,0 +1,18 @@
+# 显式清除一块占据区域（用于"已确认移除的障碍"）
+#
+# 为什么需要这个服务：
+#   SCAN 的占据是 log-odds 累积，只有**射线穿过**的体素才会被记为空闲。
+#   实测（logs/clear_diag）：合成场景里障碍在 t=3.02 s 被判占用，
+#   移除后 40 s 内 occupancy 始终为 1，因为该体素不再被任何射线穿过
+#   （raycastProcess 的 flag_traverse 去重会让后续射线提前 break）。
+#   也就是说：**自动清除不保证发生**，需要有明确的外部触发。
+#
+# 语义：只清除 min/max 盒内的体素，并同步撤销膨胀计数；
+#       不清除车体当前位置所在体素（避免把车自己"抹掉"后穿墙）。
+
+geometry_msgs/Point min_corner
+geometry_msgs/Point max_corner
+---
+bool success
+int32 cleared_voxels
+string message

@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+wheeltec_nav2.launch.py — 导航入口（规划/控制/行为树）
+
+    ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+
+行为（启动节点图之前先做模式切换与就绪校验）
+============================================
+1) 自动结束仍在运行的建图（服务 manda-mapping + 手工 launch 的残留）
+2) 确保后台定位服务 manda-localization.service 在运行
+   - 已在运行 → 直接复用，不重启、不重置坐标
+   - 未运行   → 自动启动
+3) 校验 map_server 加载的就是 MANDA_MAP_FILE 指向的地图
+   （内容 / 分辨率 / 原点，不只是宽高）
+4) 等 /scan、/odom_combined、/map、/amcl(active)、map->base_footprint TF
+5) 等 /pose_memory/ready=true
+   - 若是同一张图、车未移动 → pose_memory 自动恢复上次位姿（READY）
+   - 若无法就绪 → 直接失败并提示用 reset_origin / seed / RViz 人工定位
+     **绝不自动按 (0,0,0) 兜底**
+6) 以上全部通过后才启动导航节点
+
+定位独立于本文件
+================
+本文件只启动 planner/controller/bt_navigator 等导航节点，不包含底盘、雷达、
+EKF、map_server、AMCL、pose_memory。Ctrl+C 只停导航，定位与位姿记录继续运行。
+
+用法
+====
+    ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py
+    ros2 launch wheeltec_nav2 wheeltec_nav2.launch.py enable_waypoint_cycle:=true
+
+显式原点初始化请用（只做一次，不启动导航）:
+    ros2 launch manda_bringup reset_origin.launch.py
+"""
+
+import os
+import sys
+
+import yaml
+from ament_index_python.packages import get_package_share_directory
+
+_LAUNCH_DIR = os.path.dirname(os.path.realpath(__file__))
+if _LAUNCH_DIR not in sys.path:
+    sys.path.insert(0, _LAUNCH_DIR)
+from _manda_env import force_domain_actions  # noqa: E402
+
+from launch import LaunchDescription  # noqa: E402
+from launch.actions import (  # noqa: E402
+    DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction,
+)
+from launch.conditions import IfCondition  # noqa: E402
+from launch.launch_description_sources import PythonLaunchDescriptionSource  # noqa: E402
+from launch.substitutions import LaunchConfiguration  # noqa: E402
+from launch_ros.actions import Node  # noqa: E402
+
+
+def _load_yaml(path):
+    with open(path, 'r', encoding='utf-8') as stream:
+        return yaml.safe_load(stream)
+
+
+def _load_modes():
+    share = get_package_share_directory('manda_bringup')
+    python_dir = os.path.join(share, 'python')
+    if python_dir not in sys.path:
+        sys.path.insert(0, python_dir)
+    import manda_modes
+    return manda_modes
+
+
+def _prepare_navigation(context, *args, **kwargs):
+    del args, kwargs
+    modes = _load_modes()
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
+    enable_waypoint_cycle = LaunchConfiguration(
+        'enable_waypoint_cycle').perform(context)
+    param_file = LaunchConfiguration('params').perform(context)
+    map_file = LaunchConfiguration('map').perform(context)
+
+    # ① 停建图 + 停重复导航 + 确保后台定位服务运行
+    try:
+        modes.switch_to_navigation()
+    except Exception as error:
+        raise RuntimeError(
+            '切换导航模式失败：%s\n'
+            '  处理建议: bash /nvme/sunrise/manda_cpy/kill_all.sh 后重试' % error) from error
+
+    # ② 传感器就绪（并检测重复发布者 / 仿真污染）
+    ok, reason = modes.wait_topics(90)
+    if not ok:
+        raise RuntimeError(
+            '%s。请检查：\n'
+            '  systemctl status %s --no-pager\n'
+            '  ros2 run manda_bringup wait_topics --timeout 20\n'
+            '  若提示 /scan 有多个发布者，说明同 ROS 域内有 Gazebo 仿真或第二套驱动，'
+            '必须先停掉。' % (reason, modes.UNIT_LOCALIZATION))
+
+    # ③ 地图一致性（内容/分辨率/原点）
+    ok, detail = modes.verify_map(map_file, 60)
+    if not ok:
+        raise RuntimeError(
+            '运行中的地图与配置不一致：%s\n'
+            '  配置: %s\n'
+            '  MANDA_MAP_FILE 与 map_server 实际加载的图不同，导航会在错误地图上规划。\n'
+            '  换图后的正确处理（会自动重启定位加载新图并重新初始化）：\n'
+            '    ros2 launch manda_bringup reset_origin.launch.py\n'
+            '  不要用 kill_all.sh 代替初始化——它只重启定位，不会写入新位姿。'
+            % (detail, map_file))
+    print('[nav] 地图校验: %s' % detail, flush=True)
+
+    # 这里只做校验，绝不重启已在运行的定位：日常启停导航必须复用同一定位实例，
+    # 否则每次启动都会丢掉 AMCL 粒子、重新恢复位姿，航点起点会漂移。
+
+    # ④ 生命周期 / TF / 位姿记忆门控
+    #    全部用 rclpy 探针（wait_ready），不经过 ros2 CLI/daemon：
+    #    daemon 的 DDS 参与者在 FastDDS 共享内存端口文件损坏时会初始化失败，
+    #    导致 `ros2 lifecycle get /amcl` 超时，把已 ACTIVE 的 AMCL 误判成未就绪
+    #    （2026-10-21 导航因此被无辜中止）。探针失败时会明确指出卡在哪一阶段。
+    ok, reason = modes.wait_ready(90)
+    if not ok:
+        if '位姿' in reason or 'TF' in reason or 'pose_memory' in reason:
+            raise RuntimeError(
+                '定位链路未就绪：%s\n'
+                '  请选择一种方式初始化后重试：\n'
+                '    ① 车在标记原点:   ros2 launch manda_bringup reset_origin.launch.py\n'
+                '    ② 车在其他已知位: ros2 run manda_bringup seed_initial_pose '
+                '--ros-args -p x:=.. -p y:=.. -p yaw:=..\n'
+                '    ③ RViz 里用 2D Pose Estimate 人工给点\n'
+                '  本程序不会自动按 (0,0,0) 初始化。\n'
+                '  排查: ros2 run manda_bringup wait_ready --timeout 30'
+                % reason)
+        raise RuntimeError(
+            '定位链路未就绪：%s\n'
+            '  排查: ros2 run manda_bringup wait_ready --timeout 30\n'
+            '  若 FastDDS 反复报 open_and_lock_file failed，执行:\n'
+            '    bash /nvme/sunrise/manda_cpy/src/manda_bringup/scripts/'
+            'clean_fastrtps_shm.sh\n'
+            '    sudo systemctl restart %s' % (reason, modes.UNIT_LOCALIZATION))
+
+    nav2_share = get_package_share_directory('nav2_bringup')
+
+    # autostart 必须为 false，改由 nav_bringup_gate 在「7 个节点都能真实应答
+    # get_state」之后再触发 lifecycle STARTUP。
+    #
+    # 原因：nav2 的 lifecycle_manager 与 7 个 nav2 节点是同时启动的，它只等
+    # 服务"出现在图上"就开始 configure，而复核用的 get_state 默认只等 2 秒
+    # （nav2_util/lifecycle_service_client.hpp:54）。在本机（6 核 A78AE，同时
+    # 还有定位侧 13 个进程）上 2 秒经常不够，于是：
+    #   Failed to change state for node: smoother_server.
+    #   Exception: .../get_state service client: async_send_request failed.
+    #   Failed to bring up all requested nodes. Aborting bringup.
+    # 且失败后没有重试，整栈永久停在 inactive/unconfigured —— 代价地图不更新
+    # （RViz 看不到膨胀层）、/navigate_to_pose 不存在（点导航车不动）。
+    # 2026-10-23 13:48 事故与历史 6 次同类失败都是这个模式。
+    navigation = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(nav2_share, 'launch', 'navigation_launch.py')),
+        launch_arguments={
+            'params_file': param_file,
+            'use_sim_time': use_sim_time,
+            'autostart': 'false',
+            'use_composition': 'False',
+            'use_respawn': 'False',
+        }.items(),
+    )
+
+    # 门控：等 7 个节点就绪后调 manage_nodes(STARTUP)，失败自动
+    # SHUTDOWN → 重试一次。等超时也会继续 STARTUP（宁可退回旧行为，
+    # 也不让门控自己把导航卡死）。
+    bringup_gate = Node(
+        name='nav_bringup_gate',
+        package='manda_bringup',
+        executable='nav_bringup_gate',
+        output='screen',
+        arguments=['--timeout', '90', '--retries', '1'],
+    )
+
+    actions = [
+        LogInfo(msg='[nav] 定位已就绪，启动导航（Ctrl+C 只停导航，定位继续运行）'),
+        Node(
+            name='waypoint_cycle',
+            package='nav2_waypoint_cycle',
+            executable='nav2_waypoint_cycle',
+            condition=IfCondition(enable_waypoint_cycle),
+        ),
+        navigation,
+        bringup_gate,
+    ]
+    return actions
+
+
+def generate_launch_description():
+    wheeltec_nav_dir = get_package_share_directory('wheeltec_nav2')
+
+    cfg_params = _load_yaml(os.path.join(
+        get_package_share_directory('turn_on_wheeltec_robot_01'),
+        'config', 'wheeltec_param.yaml'))
+    car_mode = cfg_params['car_mode']
+
+    map_dir = os.path.join(wheeltec_nav_dir, 'map')
+    # 与 save_map.launch.py 的保存目标一致；MANDA_MAP_FILE 优先
+    default_map = (os.environ.get('MANDA_MAP_FILE', '').strip()
+                   or os.path.join(map_dir, 'WHEELTEC.yaml'))
+
+    param_dir = os.path.join(wheeltec_nav_dir, 'param', 'wheeltec_params')
+    default_params = os.path.join(param_dir, 'param_%s.yaml' % car_mode)
+
+    return LaunchDescription([
+        # 强制与常驻定位使用同一 ROS_DOMAIN_ID
+        *force_domain_actions(),
+        DeclareLaunchArgument(
+            'map', default_value=default_map,
+            description='期望加载的地图 yaml（用于启动前一致性校验）'),
+        DeclareLaunchArgument(
+            'params', default_value=default_params,
+            description='导航与定位共用的参数文件'),
+        DeclareLaunchArgument(
+            'enable_waypoint_cycle', default_value='false',
+            description='启用 RViz 点选航点循环；用 2D Goal Pose 时保持 false'),
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='false',
+            description='仿真时钟开关（实车 false）'),
+        DeclareLaunchArgument(
+            'start_localization', default_value='false',
+            description='兼容旧参数；定位由后台服务管理，内置定位不再启动'),
+        OpaqueFunction(function=_prepare_navigation),
+    ])

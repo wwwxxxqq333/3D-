@@ -1,0 +1,142 @@
+[INFO] [launch]: All log files can be found below /home/sunrise/.ros/log/2026-11-02-13-46-50-416952-ubuntu-28989
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [manda] ROS_DOMAIN_ID=42
+[INFO] [json_waypoint_navigator-1]: process started with pid [29004]
+[INFO] [crab_to_pose_node-2]: process started with pid [29006]
+[INFO] [multimode_leg_executor-3]: process started with pid [29008]
+[json_waypoint_navigator-1] [INFO] [1793598410.981644553] [json_waypoint_navigator]: [近距离] 分流配置: enable=1 (与 multimode_enable=1 同时为 true 才生效) 距离阈值=1.000 m 朝向容差=3.00° 位置容差=0.050 m
+[json_waypoint_navigator-1] [INFO] [1793598411.098827568] [json_waypoint_navigator]: 多模式任务层已启用: action=execute_leg allow_crab=1 dry_run=1（离站对齐/过门对正不再重复执行）
+[json_waypoint_navigator-1] [INFO] [1793598411.101389081] [json_waypoint_navigator]: [多模式] dry-run=true：整条任务只读预演，不发送 NavigateToPose/Spin/ExecuteLeg
+[multimode_leg_executor-3] [INFO] [1793598411.126983789] [multimode_leg_executor]: [LEG] 蟹形方向锥: 实测轮角 90°：前进 |φ|<=90° 或后退 |φ|>=90°（Vx 可负）（有效上限 90.0°；必须与底盘桥一致）
+[multimode_leg_executor-3] [INFO] [1793598411.134566429] [multimode_leg_executor]: [LEG] 启动摘要: multimode=启用 dry_run=1 allow_crab(节点)=1 可横移=1 可反向=1 末位姿验收=位置<=0.050 m 且 朝向<=5.0°
+[multimode_leg_executor-3] [INFO] [1793598411.147930768] [multimode_leg_executor]: [LEG-POLICY] 近点蟹行优先: 距离<=1.00 m | 支1 保持出发朝向(|Δyaw|<=3.0°) | 支2 先转后蟹(|Δyaw|>3.0°，转角=angleDiff 现算)
+[multimode_leg_executor-3] [INFO] [1793598411.268370793] [multimode_leg_executor]: [LEG] 受限近距离分支已启用：候选仅 B（保持朝向）/ C（先转后移）/ R；不调用规划器，不做旋转区搜索与途中重决策
+[crab_to_pose_node-2] [INFO] [1793598411.399503269] [crab_to_pose]: [CRAB-CAP] 有效轮角上限 90.0°（协议 90.0° / 实测 90.0° / 允许未验证 0）
+[crab_to_pose_node-2] [INFO] [1793598411.412054211] [crab_to_pose]: footprint: 4 个顶点 (已含 padding 0.010 m)
+[json_waypoint_navigator-1] [INFO] [1793598411.747765502] [json_waypoint_navigator]: 尝试加载航点文件: /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+[json_waypoint_navigator-1] [INFO] [1793598411.749547069] [json_waypoint_navigator]: 航点文件未声明 gates，过门功能自动关闭（只走普通导航）
+[json_waypoint_navigator-1] [INFO] [1793598411.750983562] [json_waypoint_navigator]: 成功加载 4 个航点
+[json_waypoint_navigator-1] [INFO] [1793598411.753291852] [json_waypoint_navigator]: footprint: 4 个顶点, 参数已加载
+[json_waypoint_navigator-1] [INFO] [1793598411.761318190] [json_waypoint_navigator]: JSON 航点导航器已启动
+[json_waypoint_navigator-1] [INFO] [1793598411.766706190] [json_waypoint_navigator]: 航点文件: /nvme/sunrise/manda_cpy/src/waypoint_action_publisher/waypoints/current_position.json
+[json_waypoint_navigator-1] [INFO] [1793598411.769166354] [json_waypoint_navigator]: 已加载 4 个航点
+[json_waypoint_navigator-1] [INFO] [1793598411.770874946] [json_waypoint_navigator]: 全局坐标系: map, 基座坐标系: base_footprint
+[json_waypoint_navigator-1] [INFO] [1793598411.781021950] [json_waypoint_navigator]: 航点间等待: 启用
+[json_waypoint_navigator-1] [INFO] [1793598411.782902291] [json_waypoint_navigator]: 定位就绪门控: 启用, 话题=/pose_memory/ready, 等待上限=90.0 秒, 状态有效期=3.0 秒
+[json_waypoint_navigator-1] [INFO] [1793598411.784356510] [json_waypoint_navigator]: 到点判定阈值: 距离<=0.100 m, 角度<=0.600 rad
+[json_waypoint_navigator-1] [INFO] [1793598411.785764853] [json_waypoint_navigator]: 到点精修: 可用 (最多 2 次, 单次超时 30 秒, 静稳等待 0.50 秒) —— 由每个航点的 enable_refine 决定是否执行
+[crab_to_pose_node-2] [INFO] [1793598411.894421207] [crab_to_pose]: CrabToPose 已就绪 | max_speed=0.050 m/s pos_tol=0.025 m yaw_hold=5.0° control=20Hz require_wheel_ready=0
+[multimode_leg_executor-3] [INFO] [1793598412.290190423] [multimode_leg_executor]: 多模式协调器已就绪 | dry_run=1 allow_crab=1 R_min=0.50 pos_tol=0.050
+[json_waypoint_navigator-1] [INFO] [1793598413.785885713] [json_waypoint_navigator]: ===== DRY-RUN 模式：只评估，不发送任何导航目标或旋转指令 =====
+[json_waypoint_navigator-1] [INFO] [1793598413.836611631] [json_waypoint_navigator]: 代价图: 654x831 res=0.050 origin=(-16.30, -19.20)
+[json_waypoint_navigator-1] [INFO] [1793598413.836685430] [json_waypoint_navigator]: 
+[json_waypoint_navigator-1] ----- 航点 1(position_1) -> 2(position_2) -----
+[json_waypoint_navigator-1] [INFO] [1793598413.836699530] [json_waypoint_navigator]: 起点 (0.91, 2.36, 93.5°)，目标 (0.56, -1.01, -90.7°)
+[json_waypoint_navigator-1] [INFO] [1793598413.836715055] [json_waypoint_navigator]: [DRY-NEAR] 分支=FAR_ORIGINAL | 距离 3.384 m > 阈值 1.000 m ⇒ 走原导航流程（保留过门匹配 / 离站对齐 / 阿克曼 / 原地旋转）
+[json_waypoint_navigator-1] [INFO] [1793598413.836745405] [json_waypoint_navigator]: 开始评估离站朝向: 当前位置(0.91, 2.36, 93.5°), 目标(0.56, -1.01), 候选 12 个
+[json_waypoint_navigator-1] [INFO] [1793598413.842403879] [json_waypoint_navigator]:   候选   +93.5° (转   +0.0°) 淘汰: 规划失败
+[json_waypoint_navigator-1] [WARN] [1793598413.842574479] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598414.642762997] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→123.5°)
+[json_waypoint_navigator-1] [INFO] [1793598414.642832821] [json_waypoint_navigator]:   候选  +123.5° (转  +30.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598414.642892571] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598415.443049839] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→63.5°)
+[json_waypoint_navigator-1] [INFO] [1793598415.443190814] [json_waypoint_navigator]:   候选   +63.5° (转  -30.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598415.443264163] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598416.243466231] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→153.5°)
+[json_waypoint_navigator-1] [INFO] [1793598416.243534206] [json_waypoint_navigator]:   候选  +153.5° (转  +60.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598416.243612081] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598417.043770174] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→33.5°)
+[json_waypoint_navigator-1] [INFO] [1793598417.043843223] [json_waypoint_navigator]:   候选   +33.5° (转  -60.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598417.043903448] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598417.844069041] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→-176.5°)
+[json_waypoint_navigator-1] [INFO] [1793598417.844144066] [json_waypoint_navigator]:   候选  -176.5° (转  +90.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598417.844219191] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598418.644381959] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图 (车心 0.905,2.356, 93.5°→3.5°)
+[json_waypoint_navigator-1] [INFO] [1793598418.644455409] [json_waypoint_navigator]:   候选    +3.5° (转  -90.0°) 淘汰: 旋转空间 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598418.644513933] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 129.196 车身点(-0.365,-0.250)@世界(-0.622,6.107) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598419.444605027] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新 (车心 0.905,2.356, 93.5°→-146.5°)
+[json_waypoint_navigator-1] [INFO] [1793598419.444682701] [json_waypoint_navigator]:   候选  -146.5° (转 +120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598420.244781545] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新 (车心 0.905,2.356, 93.5°→-26.5°)
+[json_waypoint_navigator-1] [INFO] [1793598420.244863170] [json_waypoint_navigator]:   候选   -26.5° (转 -120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598421.044981688] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新 (车心 0.905,2.356, 93.5°→-116.5°)
+[json_waypoint_navigator-1] [INFO] [1793598421.045122112] [json_waypoint_navigator]:   候选  -116.5° (转 +150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598421.845229931] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 0.905,2.356, 93.5°→-56.5°)
+[json_waypoint_navigator-1] [INFO] [1793598421.845308705] [json_waypoint_navigator]:   候选   -56.5° (转 -150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598422.645413274] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 0.905,2.356, 93.5°→-86.5°)
+[json_waypoint_navigator-1] [INFO] [1793598422.645488973] [json_waypoint_navigator]:   候选   -86.5° (转 -180.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598422.645515498] [json_waypoint_navigator]: ❌ 无可行离站朝向: 无可行离站朝向（规划失败 1 个, 曲率超限 0 个, 旋转空间不足 11 个）
+[json_waypoint_navigator-1] [INFO] [1793598422.645528523] [json_waypoint_navigator]: 
+[json_waypoint_navigator-1] ----- 航点 2(position_2) -> 3(position_3) -----
+[json_waypoint_navigator-1] [INFO] [1793598422.645537473] [json_waypoint_navigator]: 起点 (0.56, -1.01, -90.7°)，目标 (6.11, 4.27, 87.9°)
+[json_waypoint_navigator-1] [INFO] [1793598422.645614798] [json_waypoint_navigator]: [DRY-NEAR] 分支=FAR_ORIGINAL | 距离 7.661 m > 阈值 1.000 m ⇒ 走原导航流程（保留过门匹配 / 离站对齐 / 阿克曼 / 原地旋转）
+[json_waypoint_navigator-1] [INFO] [1793598422.645704847] [json_waypoint_navigator]: 开始评估离站朝向: 当前位置(0.56, -1.01, -90.7°), 目标(6.11, 4.27), 候选 12 个
+[json_waypoint_navigator-1] [INFO] [1793598422.654008385] [json_waypoint_navigator]:   候选   -90.7° (转   +0.0°) 淘汰: 前 1.5m 最小曲率半径 0.38 < 安全下限 0.57
+[json_waypoint_navigator-1] [WARN] [1793598422.654146259] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598423.454316252] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→-60.7°)
+[json_waypoint_navigator-1] [INFO] [1793598423.454389327] [json_waypoint_navigator]:   候选   -60.7° (转  +30.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598423.454458501] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598424.254613620] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→-120.7°)
+[json_waypoint_navigator-1] [INFO] [1793598424.254689169] [json_waypoint_navigator]:   候选  -120.7° (转  -30.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598424.254765769] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598425.054936462] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→-30.7°)
+[json_waypoint_navigator-1] [INFO] [1793598425.055018162] [json_waypoint_navigator]:   候选   -30.7° (转  +60.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598425.055095786] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598425.855295054] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→-150.7°)
+[json_waypoint_navigator-1] [INFO] [1793598425.855364629] [json_waypoint_navigator]:   候选  -150.7° (转  -60.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598425.855431679] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598426.655550647] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→-0.7°)
+[json_waypoint_navigator-1] [INFO] [1793598426.655628372] [json_waypoint_navigator]:   候选    -0.7° (转  +90.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598426.655707971] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598427.455884015] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图 (车心 0.564,-1.010, -90.7°→179.3°)
+[json_waypoint_navigator-1] [INFO] [1793598427.455958114] [json_waypoint_navigator]:   候选  +179.3° (转  -90.0°) 淘汰: 旋转空间 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598427.456022614] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 -55.069 车身点(-0.365,-0.250)@世界(0.225,3.454) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598428.256125532] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新 (车心 0.564,-1.010, -90.7°→29.3°)
+[json_waypoint_navigator-1] [INFO] [1793598428.256210207] [json_waypoint_navigator]:   候选   +29.3° (转 +120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598429.056331025] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新 (车心 0.564,-1.010, -90.7°→149.3°)
+[json_waypoint_navigator-1] [INFO] [1793598429.056410800] [json_waypoint_navigator]:   候选  +149.3° (转 -120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598429.856519218] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新 (车心 0.564,-1.010, -90.7°→59.3°)
+[json_waypoint_navigator-1] [INFO] [1793598429.856602593] [json_waypoint_navigator]:   候选   +59.3° (转 +150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598430.656707312] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 0.564,-1.010, -90.7°→119.3°)
+[json_waypoint_navigator-1] [INFO] [1793598430.656787336] [json_waypoint_navigator]:   候选  +119.3° (转 -150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598431.456892505] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 0.564,-1.010, -90.7°→89.3°)
+[json_waypoint_navigator-1] [INFO] [1793598431.456970729] [json_waypoint_navigator]:   候选   +89.3° (转 +180.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598431.457030604] [json_waypoint_navigator]: ❌ 无可行离站朝向: 无可行离站朝向（规划失败 0 个, 曲率超限 1 个, 旋转空间不足 11 个）
+[json_waypoint_navigator-1] [INFO] [1793598431.457112079] [json_waypoint_navigator]: 
+[json_waypoint_navigator-1] ----- 航点 3(position_3) -> 4(position_4) -----
+[json_waypoint_navigator-1] [INFO] [1793598431.457130679] [json_waypoint_navigator]: 起点 (6.11, 4.27, 87.9°)，目标 (6.59, 2.77, -92.5°)
+[json_waypoint_navigator-1] [INFO] [1793598431.457147703] [json_waypoint_navigator]: [DRY-NEAR] 分支=FAR_ORIGINAL | 距离 1.576 m > 阈值 1.000 m ⇒ 走原导航流程（保留过门匹配 / 离站对齐 / 阿克曼 / 原地旋转）
+[json_waypoint_navigator-1] [INFO] [1793598431.457179728] [json_waypoint_navigator]: 开始评估离站朝向: 当前位置(6.11, 4.27, 87.9°), 目标(6.59, 2.77), 候选 12 个
+[json_waypoint_navigator-1] [INFO] [1793598431.461940307] [json_waypoint_navigator]:   候选   +87.9° (转   +0.0°) 淘汰: 前 1.5m 最小曲率半径 0.46 < 安全下限 0.57
+[json_waypoint_navigator-1] [WARN] [1793598431.462126381] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598432.262312949] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→117.9°)
+[json_waypoint_navigator-1] [INFO] [1793598432.262387923] [json_waypoint_navigator]:   候选  +117.9° (转  +30.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598432.262448773] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598433.062613041] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→57.9°)
+[json_waypoint_navigator-1] [INFO] [1793598433.062683591] [json_waypoint_navigator]:   候选   +57.9° (转  -30.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598433.062743341] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598433.862902009] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→147.9°)
+[json_waypoint_navigator-1] [INFO] [1793598433.862973859] [json_waypoint_navigator]:   候选  +147.9° (转  +60.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598433.863037633] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598434.663216751] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→27.9°)
+[json_waypoint_navigator-1] [INFO] [1793598434.663550475] [json_waypoint_navigator]:   候选   +27.9° (转  -60.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598434.663637300] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598435.463805468] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→177.9°)
+[json_waypoint_navigator-1] [INFO] [1793598435.463917917] [json_waypoint_navigator]:   候选  +177.9° (转  +90.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598435.463991492] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598436.264148960] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图 (车心 6.112,4.273, 87.9°→-2.1°)
+[json_waypoint_navigator-1] [INFO] [1793598436.264217010] [json_waypoint_navigator]:   候选    -2.1° (转  -90.0°) 淘汰: 旋转空间 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [WARN] [1793598436.264284659] [json_waypoint_navigator]: [旋转扫掠] 第 1 次判定阻挡（数据可能过期），将重试: 旋转扫掠: 站 123.620 车身点(-0.365,-0.250)@世界(2.476,10.659) 超出代价图范围/无代价图
+[json_waypoint_navigator-1] [ERROR] [1793598437.064381878] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新 (车心 6.112,4.273, 87.9°→-152.1°)
+[json_waypoint_navigator-1] [INFO] [1793598437.064460353] [json_waypoint_navigator]:   候选  -152.1° (转 +120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 5 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598437.864561471] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新 (车心 6.112,4.273, 87.9°→-32.1°)
+[json_waypoint_navigator-1] [INFO] [1793598437.864643821] [json_waypoint_navigator]:   候选   -32.1° (转 -120.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 6 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598438.664752864] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新 (车心 6.112,4.273, 87.9°→-122.1°)
+[json_waypoint_navigator-1] [INFO] [1793598438.664832589] [json_waypoint_navigator]:   候选  -122.1° (转 +150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 7 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598439.464935657] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 6.112,4.273, 87.9°→-62.1°)
+[json_waypoint_navigator-1] [INFO] [1793598439.465038432] [json_waypoint_navigator]:   候选   -62.1° (转 -150.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598440.265181425] [json_waypoint_navigator]: [旋转扫掠] 不可行: 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新 (车心 6.112,4.273, 87.9°→-92.1°)
+[json_waypoint_navigator-1] [INFO] [1793598440.265260975] [json_waypoint_navigator]:   候选   -92.1° (转 -180.0°) 淘汰: 旋转空间 旋转代价图 /local_costmap/costmap 不可用；代价图已 8 秒未更新
+[json_waypoint_navigator-1] [ERROR] [1793598440.265289374] [json_waypoint_navigator]: ❌ 无可行离站朝向: 无可行离站朝向（规划失败 0 个, 曲率超限 1 个, 旋转空间不足 11 个）
+[json_waypoint_navigator-1] [INFO] [1793598440.265300199] [json_waypoint_navigator]: 
+[json_waypoint_navigator-1] ===== DRY-RUN 结束，全部可评估: 否（存在无解路段） =====
+[ERROR] [json_waypoint_navigator-1]: process has died [pid 29004, exit code 1, cmd '/nvme/sunrise/manda_cpy/install/waypoint_action_publisher/lib/waypoint_action_publisher/json_waypoint_navigator --ros-args -r __node:=json_waypoint_navigator --params-file /tmp/launch_params_ad2qz79o'].

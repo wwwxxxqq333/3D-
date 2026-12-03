@@ -1,0 +1,16 @@
+# 请求切换到某个运动模式（0x401）
+#
+# 调用者必须已经通过 AcquireMotionOwner 拿到运动执行权，token 必须匹配。
+# require_wheel_ready=true 时，桥会在 0x02 下等待 0x102 四轮转角到位才允许
+# 运动；若 VCU 不能保证"先转向后驱动"，该请求会失败并返回原因，
+# 而不是靠固定 sleep 假装已到位。
+
+uint32 token
+uint8 requested_mode          # 1=阿克曼 2=斜移/横移 4=原地旋转
+bool require_wheel_ready      # 仅对 mode=2 有意义
+float64 speed_ref             # 参考合速度，供桥计算转角到位判据/日志（不做速度指令）
+---
+bool success
+uint8 confirmed_mode
+uint8 stage
+string message

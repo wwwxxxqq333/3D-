@@ -1,0 +1,59 @@
+{
+  "format": "manda-airy-map-group/v1",
+  "name": "airy_static_test",
+  "created": "2026-11-11T15:57:55",
+  "frame_id": "camera_init",
+  "pcd": {
+    "file": "airy_static_test.pcd",
+    "points": 1382319,
+    "fields": [
+      "x",
+      "y",
+      "z",
+      "intensity",
+      "normal_x",
+      "normal_y",
+      "normal_z",
+      "curvature"
+    ],
+    "sha256": "c4640c9483178c8784a7ebf63a6aebfe061568812b984b71d129a900ada0816f"
+  },
+  "nav2_map": {
+    "file": "airy_static_test.pgm",
+    "yaml": "airy_static_test.yaml",
+    "width": 190,
+    "height": 206,
+    "resolution": 0.05,
+    "origin": [
+      -3.35,
+      -4.1000000000000005,
+      0.0
+    ]
+  },
+  "projection": {
+    "description": "三维点按 z 带裁剪后投影到 x-y 平面，格子内点数 ≥ min_points 记为占据",
+    "z_band_m": [
+      0.1,
+      1.2
+    ],
+    "z_reference": "camera_init 原点（FAST-LIO 建图起点，≈ IMU 水平面）",
+    "min_points_per_cell": 2,
+    "points_total": 1382319,
+    "points_in_band": 171298,
+    "occupied_cells": 2686,
+    "occupied_ratio": 0.0686
+  },
+  "source": {
+    "fastlio_config": "fastlio_airy.yaml",
+    "lidar": "RoboSense Airy (RSAIRY), /rslidar_points",
+    "imu": "/imu/data_raw (原独立 WIT IMU，未使用雷达内置 IMU)",
+    "extrinsic_T": "[0,0,0] TODO_MEASURE",
+    "extrinsic_R": "identity TODO_MEASURE",
+    "extrinsic_status": "unmeasured"
+  },
+  "notes": [
+    "二维图与 .pcd 共用 camera_init 坐标系（origin 为投影栅格左下角）。",
+    "高度带按整车碰撞高度选取；改动高度带必须重新生成本组。",
+    "extrinsic_status != measured 时，本组不得用于实车导航验收。"
+  ]
+}

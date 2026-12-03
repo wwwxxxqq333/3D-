@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>manda_bringup</name>
+  <version>0.1.0</version>
+  <description>
+    manda 常驻运行支撑：基础定位/导航的启动包装脚本、systemd 开机自启单元、
+    以及数据滚动清理。定位入口本身复用 wheeltec_nav2/base_localization.launch.py，
+    导航入口复用 wheeltec_nav2/wheeltec_nav2.launch.py。
+  </description>
+  <maintainer email="sunrise@todo.todo">sunrise</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>turn_on_wheeltec_robot_01</exec_depend>
+  <exec_depend>wheeltec_nav2</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>pose_memory</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

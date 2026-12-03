@@ -1,0 +1,58 @@
+# can0-activate.service — 为 manda 底盘启用 CAN0（500 kbit/s）
+#
+# 为什么需要它
+# ============
+# manda_chassis_bridge 通过 SocketCAN 与底盘通信，can0 必须处于 UP 状态。
+#
+# 为什么 ExecStart 要写成幂等
+# ==========================
+# 原实现是一行：
+#     ip link set can0 type can bitrate 500000 && ip link set up can0
+# 当 can0 **已经是 UP** 时，第一句会返回
+#     RTNETLINK answers: Device or resource busy   (退出码 2)
+# 于是本单元进入 failed。后果有两层：
+#   ① systemd 不会自愈（oneshot + RemainAfterExit 不会自动重跑）
+#   ② manda-localization.service 依赖本单元时会报
+#        A dependency job for manda-localization.service failed
+#      这条错误与实际权限无关，却长期被误判成「需要 sudo 免密」——
+#      实际 /etc/sudoers.d/010_sunrise-nopasswd 早就配了 NOPASSWD: ALL。
+# can0 什么时候会「已经 UP」？manda_can_bridge 自带 V2.21 自愈逻辑，
+# 检测到掉线会自己 ip link set can0 up，因此用户 Ctrl+C 建图后
+# 再启动定位，就正好撞上这个 EBUSY。
+#
+# 所以这里做三件事：
+#   ① can0 尚未枚举（USB-CAN 刚插上/开机刚启动）→ 最多等 20s
+#   ② can0 已 UP                          → 直接成功退出 0
+#   ③ can0 存在但 DOWN                    → 配置 bitrate 并 up
+#
+# 安装: sudo bash src/manda_bringup/scripts/install_systemd.sh
+# 手工: sudo systemctl restart can0-activate
+
+[Unit]
+Description=Activate CAN0 interface for chassis control (idempotent)
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '\
+    for i in $(seq 1 20); do \
+        ip link show can0 >/dev/null 2>&1 && break; \
+        sleep 1; \
+    done; \
+    if ! ip link show can0 >/dev/null 2>&1; then \
+        echo "can0 设备不存在（USB-CAN 未枚举，检查物理连接）"; \
+        exit 1; \
+    fi; \
+    if ip -br link show can0 2>/dev/null | grep -qw UP; then \
+        echo "can0 已 UP，跳过配置（幂等）"; \
+        exit 0; \
+    fi; \
+    ip link set can0 type can bitrate 500000 \
+        && ip link set can0 up \
+        && echo "can0 已配置并 UP (bitrate=500000)"'
+ExecStop=-/bin/sh -c 'ip link set can0 down || true'
+
+[Install]
+WantedBy=multi-user.target

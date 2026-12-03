@@ -1,0 +1,43 @@
+# manda 建图模式（默认不随机启动）
+#
+# 与 manda-localization 互斥：启动本服务会自动停止基础定位，反之亦然。
+# 原因：slam_toolbox 与 AMCL 不能同时发布 map -> odom，
+#       且底盘/雷达驱动不能起两份。
+#
+# 启动后保存地图:
+#   ros2 launch wheeltec_nav2 save_map.launch.py
+#
+# 启停:
+#   sudo systemctl start manda-mapping
+#   sudo systemctl stop  manda-mapping
+
+[Unit]
+Description=manda SLAM mapping (slam_toolbox, exclusive with localization)
+After=manda-localization.service
+Conflicts=manda-localization.service
+RequiresMountsFor=/nvme/sunrise/manda_cpy
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sunrise
+Group=sunrise
+SupplementaryGroups=dialout
+Environment=HOME=/home/sunrise
+Environment=ROS_DOMAIN_ID=42
+Environment=ROS_LOCALHOST_ONLY=0
+Environment=MANAGED_BY_SYSTEMD=1
+EnvironmentFile=-/nvme/sunrise/manda_cpy/src/manda_bringup/config/manda.env
+WorkingDirectory=/nvme/sunrise/manda_cpy
+ExecStart=/nvme/sunrise/manda_cpy/install/manda_bringup/lib/manda_bringup/manda-mapping.sh
+# 建图结束（含 Ctrl+C / systemctl stop / 异常退出）后自动恢复基础定位。
+# 必须用 --no-block：本单元仍在停止过程中，若同步等待"启动 localization"
+# 会因双方 Conflicts 互相等待而死锁（曾实测导致 stop-post 超时）。
+ExecStopPost=/usr/bin/sudo -n /bin/systemctl --no-block start manda-localization.service
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

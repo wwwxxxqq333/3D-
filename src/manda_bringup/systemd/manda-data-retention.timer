@@ -1,0 +1,13 @@
+[Unit]
+Description=Periodic manda data retention
+Documentation=file:/nvme/sunrise/manda_cpy/src/manda_bringup/scripts/prune_old_data.sh
+
+[Timer]
+# 开机 10 分钟后首次运行，之后每 30 分钟一次；关机期间错过的会在开机后补跑。
+OnBootSec=10min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=manda-data-retention.service
+
+[Install]
+WantedBy=timers.target

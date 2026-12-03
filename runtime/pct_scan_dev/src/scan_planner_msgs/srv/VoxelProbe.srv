@@ -1,0 +1,45 @@
+# 单个体素的占据"取证"查询（只读，诊断用）
+#
+# 目的：把"移除后仍判占据"这件事拆成可核验的事实，而不是靠猜：
+#   · 原始 log-odds 到底是多少（是不是真占）
+#   · 是不是被**别的体素膨胀**过来的（inflate 计数 / 膨胀来源）
+#   · 本帧有没有 hit / miss 观测（count_hit / count_hit_and_miss）
+#   · 该体素是否在本帧射线末端标记里（flag_rayend / flag_traverse）
+#   · 传感器原点、最近一次点云时间戳、本帧投影点数
+#
+# 注意：本服务**不修改任何状态**。
+
+geometry_msgs/Point position        # 世界系查询点（体素由地图分辨率决定）
+float64 resolution                  # 期望的地图分辨率（用于回显核对）
+---
+# ---- 索引与原始状态 ----
+bool in_map
+int32 idx_x
+int32 idx_y
+int32 idx_z
+bool occupied_raw                   # occupancy_buffer_ > min_occupancy_log_
+float64 log_odds_raw                # occupancy_buffer_[addr] 原始值
+float64 min_occupancy_log           # 判占据阈值
+float64 clamp_min_log
+float64 clamp_max_log
+bool unknown                        # 该格当前是否为"未知"（clamp_min - unknown_flag）
+
+# ---- 本帧观测计数（raycastProcess 处理前）----
+int32 count_hit
+int32 count_hit_and_miss
+bool is_ray_end                     # flag_rayend == raycast_num_
+bool is_traversed                   # flag_traverse == raycast_num_
+
+# ---- 膨胀 ----
+int32 inflate_count                 # 膨胀缓冲里的计数（>0 表示被判碰撞）
+bool inflate_from_other             # 本格自身不占，但被邻近体素膨胀进来
+geometry_msgs/Point inflate_source_world  # 找到的膨胀来源体素中心（若找到）
+float64 inflate_source_log_odds
+
+# ---- 传感器与本帧 ----
+geometry_msgs/Point sensor_origin
+float64 cloud_stamp                 # 最近一次被处理的点云时间戳（ROS 秒）
+int32 proj_points_cnt               # 本帧投影点数
+int32 raycast_num
+bool in_local_update_range
+string note

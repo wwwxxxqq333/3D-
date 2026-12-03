@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>turn_on_wheeltec_robot_01</name>
+  <version>0.0.0</version>
+  <description>Modular chassis bridge package: CAN (SocketCAN) based 4WID-4WIS Ackermann chassis bringup, parameterized per vehicle model.</description>
+  <maintainer email="sunrise@todo.todo">sunrise</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>manda_motion_interfaces</depend>
+
+  <!-- 2026-10-28: 蟹形转角标定工具（scripts/calibrate_crab_dir.py） -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

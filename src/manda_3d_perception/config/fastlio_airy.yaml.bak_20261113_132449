@@ -1,0 +1,74 @@
+# ============================================================================
+# FAST-LIO2 + RoboSense Airy 配置（manda，2026-11-11）
+# ----------------------------------------------------------------------------
+# 关键点：
+#   · lid_topic 用 airy_to_lio 的输出（time=相对秒, float32）
+#   · timestamp_unit: 0 (秒) —— 与 airy_to_lio 输出严格一致。
+#     若误设 2(微秒) 会把 0.1 s 当成 0.1 us，去畸变彻底失效且**不报错**。
+#   · imu_topic 用原独立 IMU，不用雷达内置 IMU
+#   · scan_line: 96（Airy 96 线，不是模板里的 32）
+#   · blind: 0.2（Airy 盲区 0.1 m + 余量，不是模板里的 2.0）
+#
+# ⚠ 外参 extrinsic_T / extrinsic_R 标为 TODO_MEASURE：
+#   本文件**尚未用于实车建图**，因为外参未测。
+#   零外参会把雷达坐标系当成 IMU 坐标系，建出的地图尺度对、位姿全错，且不报错。
+#   测量方法见 README「外参测量」一节。
+# ============================================================================
+/**:
+  ros__parameters:
+    # --- 通用 ---
+    feature_extract_enable: false
+    point_filter_num: 2          # 86400 点/帧，降采样保实时（实车需再评估）
+    max_iteration: 3
+    filter_size_surf: 0.2
+    filter_size_map: 0.4
+    cube_side_length: 1000.0
+    runtime_pos_log_enable: false
+
+    common:
+      lid_topic: "/airy_points_for_lio"
+      imu_topic: "/imu/data_raw"
+      time_sync_en: false        # 雷达与 IMU 都用主机时钟后无需软件对时
+      time_offset_lidar_to_imu: 0.0   # TODO_MEASURE
+
+    preprocess:
+      lidar_type: 2              # 2 = velodyne_handler（需 float32 'time'）
+      scan_line: 96
+      scan_rate: 10
+      timestamp_unit: 0          # ★ 秒
+      blind: 0.2
+
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 30.0
+      extrinsic_est_en: false
+      # ---- TODO_MEASURE：必须实测后再填，禁止用 0 上线 ----
+      # Airy IMU 相对雷达原点（厂商手册）：[-0.007698, -0.014655, 0.00667]
+      # 但本工程用的是**外部 WIT IMU**，与雷达的间距需实测。
+      extrinsic_T: [0.0, 0.0, 0.0]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]
+
+    publish:
+      path_en: false
+      scan_publish_en: true
+      dense_publish_en: true
+      scan_bodyframe_pub_en: true
+      # ★ 必须为 true，否则 pcl_wait_pub 永远为空：
+      #   FAST-LIO 只在 publish_map() 里累积 pcl_wait_pub，
+      #   而 publish_map 只由 map_publish_callback() 在 map_pub_en 为真时调用。
+      #   实测后果（2026-11-11）：/map_save 服务报
+      #     [pcl::PCDWriter::writeBinary] Input point cloud has no data!
+      #   进程直接 abort —— 三维地图根本存不出来。
+      map_en: true
+      # 地图发布周期（毫秒）。10 s 一次，足以让 3D 地图逐步累积又不刷爆带宽。
+      map_period_ms: 10000
+
+    pcd_save:
+      pcd_save_en: true
+      interval: -1               # 全部帧存成一个 pcd（退出时写盘）

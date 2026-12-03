@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>manda_pct_scan_adapter</name>
+  <version>0.1.0</version>
+  <description>
+    manda 车体接入 PCT/SCAN 的最小数据适配层（离线验证用）。
+
+    只做数据转换与轨迹后置检查，不重写驱动与建图算法，不发速度指令。
+    与上游 SCAN 的接口按 combo commit 1cf45a1c 的源码核对，不混用其它版本。
+  </description>
+  <maintainer email="dev@manda-robot.invalid">manda</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

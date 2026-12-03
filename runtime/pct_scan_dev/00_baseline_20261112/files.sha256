@@ -1,0 +1,7 @@
+80361f68c2ad3b97e9afa4493ec194af4bc2a6f2f6780ddbc707e9171f664a54  ./src/manda_bringup/scripts/manda_3d_gate.py
+e46d2f8cf541a8f7245745b79d8220d39c09598bc37113027cc3b934569061b2  ./src/manda_bringup/scripts/manda_modes.py
+d8a900fd0d745053050d12ac3278c87ce14861aae8b9dd6544ad31654fd87b6c  ./src/manda_bringup/scripts/nav_bringup_gate.py
+ebfeef0de7258bd5bfe703394545df5cee685891a7511137aaa9e57a59d9831d  ./src/readme.1.md
+dfa6760074096cbc3b1f530af86c30189a6e46392cd9d874e796c6847ccbda3a  ./src/wheeltec_robot_nav2/launch/save_map.launch.py
+ef793b8c8686cc5d56c5dc71ed7fbca42b43037c4c4c3819c84853de62e828d1  ./src/wheeltec_robot_slam/wheeltec_slam_toolbox/launch/online_async_launch.py
+99f728d67f81d68100f27fad28d54eaedebe81e9b9a4d22448081f36d1447573  ./tools/localization_watchdog.py

@@ -1,0 +1,1005 @@
+diff --git a/src/manda_pct_scan_backend/CMakeLists.txt b/src/manda_pct_scan_backend/CMakeLists.txt
+index 9f877f61..ac3ff2fa 100644
+--- a/src/manda_pct_scan_backend/CMakeLists.txt
++++ b/src/manda_pct_scan_backend/CMakeLists.txt
+@@ -21,6 +21,9 @@ install(PROGRAMS
+   scripts/wheel_tracker
+   scripts/sim_chassis
+   scripts/sim_closed_loop
++  scripts/sim_scene
++  scripts/scene_tomogram
++  scripts/pose_adapter
+   DESTINATION lib/${PROJECT_NAME}
+ )
+ 
+diff --git a/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py b/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
+index 484e7ef2..a8847bab 100644
+--- a/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
++++ b/src/manda_pct_scan_backend/launch/pct_scan_backend.launch.py
+@@ -2,33 +2,38 @@
+ # -*- coding: utf-8 -*-
+ """PCT/SCAN 可选后端启动（由 wheeltec_nav2.launch.py navigation_backend:=pct_scan 引入）。
+ 
+-启动内容
+-========
++生产模式（sim_scene 为空）
++==========================
+ 1. ``lio_bridge``：FAST-LIO ``/Odometry`` + ``/cloud_registered`` →
+-   ``body_pose`` / ``sensor_pose`` / ``initial_path`` / ``cloud_filtered``，
+-   并在 base_link 系内做自车滤除。
+-2. ``pct_scan_backend``：就绪检查 + 规划预览服务 + （可选）动作服务。
+-   ``execution_enabled=false`` 时**拒绝所有 NavigateToPose 目标**。
+-3. PCT / SCAN 规划器：**不在本文件启动**，因为它们属于隔离工作区
+-   （``runtime/pct_scan_dev``）。本文件只做存在性与参数一致性检查，
+-   缺失时明确拒绝启动而不是静默降级。
++   ``body_pose`` / ``sensor_pose`` / ``initial_path``，并在 base_link 系做自车滤除。
++2. ``pct_scan_backend``：就绪检查 + 规划预览 + （可选）动作服务。
++
++仿真模式（sim_scene 非空，**仅允许隔离测试域**）
++================================================
++额外启动 ``sim_scene`` / ``scan_planner_node`` / ``pct_planner`` /
++``sim_chassis`` / ``wheel_tracker``，使原入口一次起完整链路，
++不需要另开终端跑 runtime 临时脚本。
+ 
+ 不做的事
+ ========
+-- 不启动 ``closed_loop_controller``（``controller_mode:=open_loop`` 强制）。
+-- 不发布任何速度指令。
+-- 不占用 nav2 的 ``/navigate_to_pose``（action 名不同）。
++- 不启动 ``closed_loop_controller``（SCAN 原四足控制器）。
++- 不启动 nav2 控制器栈（避免两套 /navigate_to_pose）。
++- 不发布速度到真实底盘：``sim_chassis`` 只订阅隔离话题、只发 ``/sim/odom``。
++- 不操作 systemd 定位服务。
+ """
+ import os
+-import sys
+ 
+ from ament_index_python.packages import get_package_share_directory
+ from launch import LaunchDescription
+-from launch.actions import (DeclareLaunchArgument, LogInfo, OpaqueFunction)
++from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
+ from launch.substitutions import LaunchConfiguration
+ from launch_ros.actions import Node
+ 
+ 
++def _bool(text: str) -> bool:
++    return str(text).strip().lower() in ('1', 'true', 'yes')
++
++
+ def _pkg_prefix(pkg: str):
+     try:
+         return get_package_share_directory(pkg)
+@@ -38,60 +43,133 @@ def _pkg_prefix(pkg: str):
+ 
+ def _prepare(context, *args, **kwargs):
+     del args, kwargs
+-    execution_enabled = LaunchConfiguration('execution_enabled').perform(context)
+-    execution_enabled = str(execution_enabled).strip().lower() in ('1', 'true', 'yes')
++    execution_enabled = _bool(LaunchConfiguration('execution_enabled').perform(context))
++    executor_mode = str(LaunchConfiguration('executor_mode').perform(context)).strip()
+     manifest = LaunchConfiguration('map_group_manifest').perform(context)
+     frame = LaunchConfiguration('frame_id').perform(context)
+     lio_config = LaunchConfiguration('lio_config').perform(context)
++    sim_scene = str(LaunchConfiguration('sim_scene').perform(context)).strip()
++    sim_tomogram = str(LaunchConfiguration('sim_tomogram').perform(context)).strip()
++    insert_sec = str(LaunchConfiguration('obstacle_insert_sec').perform(context))
++    remove_sec = str(LaunchConfiguration('obstacle_remove_sec').perform(context))
++    cloud_stop = str(LaunchConfiguration('cloud_stop_sec').perform(context))
+ 
+-    problems = []
+-    for pkg in ('scan_planner', 'pct_planner', 'scan_planner_msgs'):
+-        if _pkg_prefix(pkg) is None:
+-            problems.append(
+-                '找不到包 %s：PCT/SCAN 规划器位于隔离工作区，先执行\n'
+-                '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
+-                % pkg)
++    if executor_mode not in ('none', 'sim'):
++        raise RuntimeError('executor_mode 必须是 none 或 sim，当前=%r' % executor_mode)
++
++    problems = [pkg for pkg in
++                ('manda_pct_scan_backend', 'scan_planner_msgs', 'scan_planner',
++                 'pct_planner', 'manda_pct_scan_adapter')
++                if _pkg_prefix(pkg) is None]
+     if problems:
+         raise RuntimeError(
+-            'PCT/SCAN 后端无法启动：\n  - ' + '\n  - '.join(problems))
++            'PCT/SCAN 后端无法启动，缺少包：%s\n'
++            '  请先 source 隔离工作区：\n'
++            '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
++            % ', '.join(problems))
+ 
+     if not lio_config or not os.path.isfile(lio_config):
+         raise RuntimeError(
+             'PCT/SCAN 后端需要 FAST-LIO 配置来读取 T_I_L（雷达→IMU 外参）：\n'
+             '  传入 lio_config:=<path>，当前=%r\n'
+             '  不接受"默认单位阵"作为外参来源。' % (lio_config,))
+-
+     if manifest and not os.path.isfile(manifest):
+         raise RuntimeError('map_group_manifest 不存在：%s' % manifest)
++    if sim_scene and not sim_tomogram:
++        raise RuntimeError(
++            'sim_scene=%r 需要 pct_scan_tomogram:=<pickle>；\n'
++            '  生成：ros2 run manda_pct_scan_backend scene_tomogram '
++            '--scene %s --out /tmp/pct_scan/%s.pickle' % (sim_scene, sim_scene, sim_scene))
++    if sim_scene and not os.path.isfile(sim_tomogram):
++        raise RuntimeError('pct_scan_tomogram 不存在：%s' % sim_tomogram)
+ 
+     cfg = os.path.join(get_package_share_directory('manda_pct_scan_backend'),
+                        'config', 'pct_scan_backend.yaml')
+ 
+     actions = [
+-        LogInfo(msg='[pct_scan] execution_enabled=%s（false = 只规划校验，拒绝导航目标）'
+-                    % execution_enabled),
+-        Node(
+-            name='lio_bridge',
+-            package='manda_pct_scan_backend',
+-            executable='lio_bridge',
+-            output='screen',
+-            parameters=[
+-                cfg,
+-                {'fastlio_config_path': lio_config},
+-            ],
+-        ),
+-        Node(
+-            name='pct_scan_backend',
+-            package='manda_pct_scan_backend',
+-            executable='pct_scan_backend',
+-            output='screen',
+-            parameters=[
+-                cfg,
+-                {'execution_enabled': execution_enabled,
+-                 'map_frame': frame,
+-                 'map_group_manifest': manifest},
+-            ],
+-        ),
++        LogInfo(msg='[pct_scan] execution_enabled=%s executor_mode=%s sim_scene=%r'
++                    % (execution_enabled, executor_mode, sim_scene)),
++        Node(name='lio_bridge', package='manda_pct_scan_backend',
++             executable='lio_bridge', output='screen',
++             parameters=[cfg, {'fastlio_config_path': lio_config}]),
++        Node(name='pct_scan_backend', package='manda_pct_scan_backend',
++             executable='pct_scan_backend', output='screen',
++             parameters=[cfg, {'execution_enabled': execution_enabled,
++                               'executor_mode': executor_mode,
++                               'map_frame': frame,
++                               'map_group_manifest': manifest,
++                               # 只有仿真分支注入起点；生产保持空（起点来自定位）
++                               'start_pose_topic': ('/pct_scan/start_pose'
++                                                    if sim_scene else '')}]),
++    ]
++
++    if not sim_scene:
++        return actions
++
++    # ---------------- 仿真链（仅隔离测试域） ----------------
++    scan_cfg = os.path.join(get_package_share_directory('scan_planner'),
++                            'config', 'planner.yaml')
++    cmd_topic = '/cmd_vel_pct_scan_candidate'
++    actions += [
++        LogInfo(msg='[pct_scan][SIM] 场景=%s tomogram=%s 插入=%s 移除=%s 点云停止=%s'
++                    % (sim_scene, sim_tomogram, insert_sec, remove_sec, cloud_stop)),
++        Node(name='sim_scene', package='manda_pct_scan_backend',
++             executable='sim_scene', output='screen',
++             parameters=[{'scene': sim_scene, 'frame_id': frame,
++                          'obstacle_insert_sec': float(insert_sec),
++                          'obstacle_remove_sec': float(remove_sec),
++                          'cloud_stop_sec': float(cloud_stop)}]),
++        Node(name='scan_planner_node', package='scan_planner',
++             executable='scan_planner_node', output='screen',
++             parameters=[scan_cfg,
++                         {'use_sim_time': False,
++                          'fsm.navi_mode': 3,
++                          'grid_map.frame_id': frame,
++                          'grid_map.cloud_is_world': True,
++                          'grid_map.need_extrinsic': False,
++                          'grid_map.sensor_type': 'lidar',
++                          'grid_map.map_sliding_en': True,
++                          'grid_map.ground_height': -0.20,
++                          'manager.max_vel': 0.20,
++                          'manager.max_acc': 0.20,
++                          'optimization.max_vel': 0.20,
++                          'optimization.max_acc': 0.20}],
++             remappings=[('body_pose', 'body_pose'),
++                         ('sensor_pose', 'sensor_pose'),
++                         ('cloud', '/cloud_registered'),
++                         ('initial_path', 'initial_path')]),
++        Node(name='pct_planner', package='pct_planner',
++             executable='planner_node', output='screen',
++             parameters=[{'rsg_root': '/nvme/sunrise/manda_cpy',
++                          'start_topic': '/pct_scan/start_pose',
++                          'scene_name': 'Plaza',
++                          'tomogram_path': sim_tomogram,
++                          'frame_id': frame,
++                          'coord_mode': 'identity',
++                          'optimize_path': False,
++                          'publish_tomogram': False,
++                          'enable_interactive_markers': False,
++                          'snap_search_radius_cells': 1,
++                          # 仿真专用：test_model tomogram 的 navigation_ready=false，
++                          # 这里显式开诊断许可；真实执行仍被后端 geometry 门控拒绝。
++                          'allow_unapproved_tomogram': True}]),
++        Node(name='sim_chassis', package='manda_pct_scan_backend',
++             executable='sim_chassis', output='screen',
++             parameters=[{'cmd_vel_topic': cmd_topic,
++                          'odom_topic': '/sim/odom',
++                          'init_xyz': [0.0, 0.0, -0.042],
++                          'v_max': 0.20, 'a_max': 0.20,
++                          'wz_max': 0.40, 'r_min': 0.50,
++                          'allow_reverse': False}]),
++        Node(name='wheel_tracker', package='manda_pct_scan_backend',
++             executable='wheel_tracker', output='screen',
++             parameters=[{'cmd_vel_topic': cmd_topic,
++                          'odom_topic': '/sim/odom',
++                          'traj_valid_topic': '/pct_scan/traj_valid',
++                          'enable_output': True,
++                          'v_max': 0.20, 'a_max': 0.20,
++                          'wz_max': 0.40, 'r_min': 0.50,
++                          'allow_reverse': False}]),
+     ]
+     return actions
+ 
+@@ -100,8 +178,10 @@ def generate_launch_description():
+     return LaunchDescription([
+         DeclareLaunchArgument(
+             'execution_enabled', default_value='false',
+-            description='是否允许真实执行。默认 false：只规划校验，'
+-                        'NavigateToPose 目标一律拒绝'),
++            description='是否允许执行。默认 false：只规划校验，NavigateToPose 一律拒绝'),
++        DeclareLaunchArgument(
++            'executor_mode', default_value='none',
++            description='none（不执行、不报成功）/ sim（仿真底盘，到达后才成功并标 SIMULATED）'),
+         DeclareLaunchArgument(
+             'map_group_manifest', default_value='',
+             description='地图组 manifest（三维地图/PCT 产物/基准/外参/指纹）'),
+@@ -113,5 +193,14 @@ def generate_launch_description():
+             default_value='/nvme/sunrise/manda_cpy/src/manda_3d_perception/config/'
+                           'fastlio_airy.yaml',
+             description='FAST-LIO 配置（读取 mapping.extrinsic_T/R 作为 T_I_L）'),
++        DeclareLaunchArgument(
++            'sim_scene', default_value='',
++            description='非空则启动仿真链（仅隔离测试域）'),
++        DeclareLaunchArgument(
++            'sim_tomogram', default_value='',
++            description='仿真用的 tomogram pickle'),
++        DeclareLaunchArgument('obstacle_insert_sec', default_value='-1'),
++        DeclareLaunchArgument('obstacle_remove_sec', default_value='-1'),
++        DeclareLaunchArgument('cloud_stop_sec', default_value='-1'),
+         OpaqueFunction(function=_prepare),
+     ])
+diff --git a/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py b/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
+index 7959d5e9..76fb7c3f 100644
+--- a/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
++++ b/src/manda_pct_scan_backend/manda_pct_scan_backend/nav_server.py
+@@ -25,6 +25,7 @@
+ """
+ from __future__ import annotations
+ 
++import json
+ import math
+ import os
+ import sys
+@@ -94,6 +95,14 @@ def _latched(depth: int = 1) -> QoSProfile:
+                       durability=DurabilityPolicy.TRANSIENT_LOCAL)
+ 
+ 
++class _Outcome:
++    """动作执行结果码载体（nav2 result 为空，故单独承载并发布）。"""
++
++    def __init__(self):
++        self.code = None
++        self.msg = ''
++
++
+ class PctScanBackend(Node):
+     # 这些是**实车限制**，不是可调参数；容差与裕量在 Limits 里单独表达
+     def __init__(self) -> None:
+@@ -101,6 +110,11 @@ class PctScanBackend(Node):
+ 
+         self.declare_parameter('action_name', 'pct_scan/navigate_to_pose')
+         self.declare_parameter('preview_service', 'pct_scan/plan_preview')
++        self.declare_parameter('outcome_topic', 'pct_scan/last_outcome')
++        # 轨迹有效性话题：必须与跟踪器订阅**同名**。
++        # 之前用 ~/traj_valid → /pct_scan_backend/traj_valid，跟踪器订阅
++        # /traj_valid，两者从未连通 ⇒ 跟踪器永远"轨迹未通过校验"、原地不动。
++        self.declare_parameter('traj_valid_topic', 'pct_scan/traj_valid')
+         self.declare_parameter('goal_topic', '/goal_pose')
+         self.declare_parameter('pct_path_topic', '/pct_path')
+         self.declare_parameter('bspline_topic', 'planning/bspline')
+@@ -122,6 +136,11 @@ class PctScanBackend(Node):
+         self.declare_parameter('executor_mode', 'none')
+         self.declare_parameter('tracker_state_topic', '/wheel_tracker_state')
+         self.declare_parameter('arrive_timeout_s', 120.0)
++        # 任务起点注入：默认空=不注入（生产起点来自定位/操作员的 /initialpose）。
++        # 仿真才接到 /sim/odom：**每个目标只注入一次**，避免 PCT 因起点不断
++        # 变化而反复整图重规划（那会让下游轨迹 id 抖动、跟踪永远起不了步）。
++        self.declare_parameter('start_pose_topic', '')
++        self.declare_parameter('start_pose_source_topic', '/sim/odom')
+ 
+         # 车辆限制
+         self.declare_parameter('limits.v_max', 0.20)
+@@ -147,6 +166,9 @@ class PctScanBackend(Node):
+                                % self.executor_mode)
+         self.arrive_timeout = float(gp('arrive_timeout_s').value)
+         self.tracker_state = ''
++        self.start_pose_topic = str(gp('start_pose_topic').value).strip()
++        self.sim_pose: Optional[np.ndarray] = None
++        self.curve_end: Optional[np.ndarray] = None
+ 
+         self.limits = tv.Limits(
+             v_max=float(gp('limits.v_max').value),
+@@ -191,10 +213,23 @@ class PctScanBackend(Node):
+ 
+         # ---- 发布者 ----
+         self.goal_pub = self.create_publisher(PoseStamped, gp('goal_topic').value, 5)
+-        self.traj_valid_pub = self.create_publisher(Bool, '~/traj_valid', _latched())
++        self.traj_valid_pub = self.create_publisher(
++            Bool, self.get_parameter('traj_valid_topic').value, _latched())
+         self.state_pub = self.create_publisher(String, '~/backend_state', _latched())
+         self.ref_pub = self.create_publisher(Path, '~/reference_path', _latched())
+         self.traj_pub = self.create_publisher(Path, '~/trajectory', _latched())
++        # 结果码/原因（动作 result 是 Empty，故必须单独发布，供测试与运维对账）
++        self.outcome_pub = self.create_publisher(
++            String, self.get_parameter('outcome_topic').value, _latched())
++        # 起点注入（仅在 start_pose_topic 非空时创建；默认不创建）
++        self.start_pub = None
++        if self.start_pose_topic:
++            from geometry_msgs.msg import PoseWithCovarianceStamped
++            self.start_pub = self.create_publisher(
++                PoseWithCovarianceStamped, self.start_pose_topic, 5)
++            self.get_logger().warn(
++                '起点注入已启用：%s（每个目标注入一次，来源=%s）'
++                % (self.start_pose_topic, gp('start_pose_source_topic').value))
+         self._set_traj_valid(False, 'startup')
+ 
+         # ---- 订阅 ----
+@@ -395,20 +430,26 @@ class PctScanBackend(Node):
+         self.scan_seen = True
+ 
+     # ------------------------------------------------------------------ 公共
+-    def _wait_pct(self, timeout: float, cancel_check) -> Optional[np.ndarray]:
++    def _wait_pct(self, timeout: float, cancel_check,
++                  since: Optional[float] = None) -> Optional[np.ndarray]:
++        """等 PCT 路径；since 之后产出的才算本次任务的（防旧路径）。"""
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < timeout:
+             if cancel_check():
+                 return None
+-            if self.pct_path is not None:
++            if (self.pct_path is not None
++                    and (since is None or (self.pct_stamp or 0.0) > since)):
+                 return self.pct_path
+             time.sleep(0.05)
+         return None
+ 
+-    def _wait_bspline(self, timeout: float) -> bool:
++    def _wait_bspline(self, timeout: float,
++                      since: Optional[float] = None) -> bool:
++        """等 SCAN 轨迹；旧任务迟到的 Bspline 一律不算。"""
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < timeout:
+-            if self.bspline_msg is not None:
++            if (self.bspline_msg is not None
++                    and (since is None or (self.bspline_stamp or 0.0) > since)):
+                 return True
+             time.sleep(0.05)
+         return False
+@@ -466,6 +507,17 @@ class PctScanBackend(Node):
+         # occupancy: 1=碰撞, 0=自由, -1=超地图/足迹越界 → -1 保守判碰撞
+         return res.occupancy != 0
+ 
++    def _remaining(self, state: str, fallback: float) -> float:
++        """剩余距离：优先用仿真位姿到轨迹终点的实测距离。
++
++        跟踪器状态串在"已停车/无轨迹"时没有 distance_remaining，此时若
++        退回整条轨迹长度，feedback 就变成一条常数直线（看上去像没动），
++        与真实运动不一致。仿真模式有 /sim/odom，直接量测更诚实。
++        """
++        if self.sim_pose is not None and self.curve_end is not None:
++            return float(np.linalg.norm((self.curve_end - self.sim_pose)[:2]))
++        return self._parse_remaining(state, fallback)
++
+     def _parse_remaining(self, state: str, fallback: float) -> float:
+         for kv in (state or '').split(';'):
+             if kv.startswith('distance_remaining='):
+@@ -478,8 +530,27 @@ class PctScanBackend(Node):
+     def _on_tracker_state(self, msg) -> None:
+         self.tracker_state = str(msg.data)
+ 
+-    def _on_sim_odom(self, _msg) -> None:
++    def _on_sim_odom(self, msg) -> None:
+         self.sim_odom_seen = True
++        p = msg.pose.pose.position
++        self.sim_pose = np.array([p.x, p.y, p.z], dtype=np.float64)
++
++    def _inject_start(self) -> None:
++        """把当前位姿作为规划起点发一次（仅仿真/诊断路径启用）。"""
++        if self.start_pub is None or self.sim_pose is None:
++            return
++        from geometry_msgs.msg import PoseWithCovarianceStamped
++        m = PoseWithCovarianceStamped()
++        m.header.stamp = self.get_clock().now().to_msg()
++        m.header.frame_id = self.map_frame
++        m.pose.pose.position.x = float(self.sim_pose[0])
++        m.pose.pose.position.y = float(self.sim_pose[1])
++        m.pose.pose.position.z = float(self.sim_pose[2])
++        m.pose.pose.orientation.w = 1.0
++        m.pose.covariance[0] = 1e6
++        m.pose.covariance[7] = 1e6
++        m.pose.covariance[35] = 1e6
++        self.start_pub.publish(m)
+ 
+     # ------------------------------------------------------------------ 动作
+     def on_goal(self, goal_request):
+@@ -574,17 +645,40 @@ class PctScanBackend(Node):
+         self.get_logger().info('运动执行权已交还（%s）' % why)
+         return True
+ 
++    def _publish_outcome(self, out) -> None:
++        """发布最近一次动作结果码与原因（latched，供测试/运维对账）。"""
++        js = json.dumps({'code': out.code, 'msg': out.msg, 't': time.time()},
++                        ensure_ascii=False)
++        m = String()
++        m.data = js
++        self.outcome_pub.publish(m)
++        self.last_outcome = js
++
+     def on_execute(self, goal_handle):
+         """执行路径：只有 on_goal 已经 ACCEPT 才会进来（即具备执行条件）。"""
+         self.current_goal = goal_handle
+         result = NavigateToPose.Result()
++        # nav2_msgs/NavigateToPose 的 result 是 std_msgs/Empty（没有 error_code/
++        # error_msg 字段）。因此结果码走独立话题，动作状态只用 SUCCEEDED/
++        # ABORTED/CANCELED —— 不允许"因为成功=Empty"就把规划成功当导航成功。
++        out = _Outcome()
+         try:
+-            if not self._acquire_owner('pct_scan', 1):
++            # ★ 运动执行权：真实执行必须取得；仿真模式没有桥，因此跳过，
++            #   并在结果里**显式标注**"执行权仲裁未被验证"，不假装测过。
++            owner_ok = True
++            if self.executor_mode == 'sim':
++                self.get_logger().warn(
++                    'executor_mode=sim：跳过运动执行权仲裁（域内没有底盘桥）。'
++                    '本次结果不覆盖"执行权争用"这项，只覆盖规划/跟踪/到达。')
++            else:
++                owner_ok = self._acquire_owner('pct_scan', 1)
++            if not owner_ok:
+                 self._invalidate('cannot acquire motion owner')
+                 goal_handle.abort()
+-                result.error_code = 1
+-                result.error_msg = ('无法取得运动执行权，拒绝执行。'
++                out.code = 1
++                out.msg = ('无法取得运动执行权，拒绝执行。'
+                                     '（桥未运行或已被其他执行者占用）')
++                self._publish_outcome(out)
+                 return result
+ 
+             target = goal_handle.request.pose
+@@ -597,48 +691,61 @@ class PctScanBackend(Node):
+                 self._invalidate('frame mismatch')
+                 self._release_owner('frame mismatch')
+                 goal_handle.abort()
+-                result.error_code = 2
+-                result.error_msg = ('目标坐标系 %s 与地图坐标系 %s 不一致，拒绝执行。'
++                out.code = 2
++                out.msg = ('目标坐标系 %s 与地图坐标系 %s 不一致，拒绝执行。'
+                                     % (target.header.frame_id, self.map_frame))
++                self._publish_outcome(out)
+                 return result
+ 
+             self._invalidate('new execution started')
++            # 旧任务的路径/轨迹一律先清掉：新任务只能用新任务产出的东西
++            self.pct_path = None
++            self.pct_stamp = None
++            self.bspline_msg = None
++            self.bspline_stamp = None
++            self._inject_start()
++            since = self._now()
+             self.goal_pub.publish(target)
+ 
+             # 1) 等 PCT
+             pct = self._wait_pct(self.plan_timeout,
+-                                 lambda: goal_handle.is_cancel_requested)
++                                 lambda: goal_handle.is_cancel_requested,
++                                 since)
+             if goal_handle.is_cancel_requested:
+                 self._invalidate('canceled while waiting PCT')
+                 self._release_owner('canceled')
+                 goal_handle.canceled()
+-                result.error_code = 3
+-                result.error_msg = 'canceled'
++                out.code = 3
++                out.msg = 'canceled'
++                self._publish_outcome(out)
+                 return result
+             if pct is None:
+                 self._release_owner('PCT timeout')
+                 goal_handle.abort()
+-                result.error_code = 4
+-                result.error_msg = ('PCT 未在 %.1f s 内产出路径（终点不可达或 '
++                out.code = 4
++                out.msg = ('PCT 未在 %.1f s 内产出路径（终点不可达或 '
+                                     'tomogram 未加载）' % self.plan_timeout)
++                self._publish_outcome(out)
+                 return result
+ 
+             # 2) 等 SCAN
+-            got_bs = self._wait_bspline(self.plan_timeout)
++            got_bs = self._wait_bspline(self.plan_timeout, since)
+             if goal_handle.is_cancel_requested:
+                 self._invalidate('canceled while waiting SCAN')
+                 self._release_owner('canceled')
+                 goal_handle.canceled()
+-                result.error_code = 3
+-                result.error_msg = 'canceled'
++                out.code = 3
++                out.msg = 'canceled'
++                self._publish_outcome(out)
+                 return result
+             if not got_bs:
+                 self._invalidate('SCAN no trajectory')
+                 self._release_owner('SCAN timeout')
+                 goal_handle.abort()
+-                result.error_code = 5
+-                result.error_msg = ('SCAN 未在 %.1f s 内产出 planning/bspline；'
++                out.code = 5
++                out.msg = ('SCAN 未在 %.1f s 内产出 planning/bspline；'
+                                     '没有可执行轨迹，拒绝执行。' % self.plan_timeout)
++                self._publish_outcome(out)
+                 return result
+ 
+             # 3) 公共模块判定
+@@ -649,17 +756,19 @@ class PctScanBackend(Node):
+                 # dense=400：与轨迹频率匹配（dense=4000 单帧 0.62 s，会拖垮实时性）
+                 curve = tv.sample_curve(bs, ds=0.02, dense=400)
+                 curve_pts = curve['pos']
++                self.curve_end = np.array(curve_pts[-1], dtype=np.float64)
+                 self._publish_path(self.traj_pub, curve_pts, self.map_frame)
+ 
+             if report['status'] != tv.PASS:
+                 self._invalidate('validation %s' % report['status'])
+                 self._release_owner('validation failed')
+                 goal_handle.abort()
+-                result.error_code = 6
+-                result.error_msg = ('轨迹校验未通过（%s）：%s'
++                out.code = 6
++                out.msg = ('轨迹校验未通过（%s）：%s'
+                                     % (report['status'],
+                                        '; '.join(report.get('reasons') or [])))
+-                self.get_logger().error(result.error_msg)
++                self.get_logger().error(out.msg)
++                self._publish_outcome(out)
+                 return result
+ 
+             # 4) 通过校验：车体包络无碰撞，但**整车仍是 INCOMPLETE**
+@@ -667,13 +776,14 @@ class PctScanBackend(Node):
+                 self._invalidate('no executor available')
+                 self._release_owner('no executor')
+                 goal_handle.abort()
+-                result.error_code = 7
+-                result.error_msg = (
++                out.code = 7
++                out.msg = (
+                     '规划与车体包络校验通过（capability=%s，整车=%s），但 executor_mode=none：'
+                     '本工程当前没有把该轨迹交给底盘执行的许可路径，因此不执行、'
+                     '也不返回导航成功。'
+                     % (report['capability'], report['whole_vehicle_status']))
+-                self.get_logger().warn(result.error_msg)
++                self.get_logger().warn(out.msg)
++                self._publish_outcome(out)
+                 return result
+ 
+             # executor_mode=sim：真正跟踪并在到达后才 succeed
+@@ -688,8 +798,9 @@ class PctScanBackend(Node):
+                     self._invalidate('canceled during tracking')
+                     self._release_owner('canceled')
+                     goal_handle.canceled()
+-                    result.error_code = 3
+-                    result.error_msg = 'canceled during tracking'
++                    out.code = 3
++                    out.msg = 'canceled during tracking'
++                    self._publish_outcome(out)
+                     return result
+                 st = self.tracker_state
+                 if st.startswith('ARRIVED'):
+@@ -698,12 +809,13 @@ class PctScanBackend(Node):
+                     self._invalidate('tracker infeasible')
+                     self._release_owner('tracker infeasible')
+                     goal_handle.abort()
+-                    result.error_code = 8
+-                    result.error_msg = '轮式跟踪不可行，已停车：%s' % st
++                    out.code = 8
++                    out.msg = '轮式跟踪不可行，已停车：%s' % st
++                    self._publish_outcome(out)
+                     return result
+                 now = time.monotonic()
+                 if now - last_fb >= 0.5:
+-                    fb.distance_remaining = max(0.0, self._parse_remaining(st, total))
++                    fb.distance_remaining = max(0.0, self._remaining(st, total))
+                     goal_handle.publish_feedback(fb)
+                     last_fb = now
+                 time.sleep(0.05)
+@@ -712,21 +824,23 @@ class PctScanBackend(Node):
+                 self._invalidate('arrive timeout')
+                 self._release_owner('arrive timeout')
+                 goal_handle.abort()
+-                result.error_code = 9
+-                result.error_msg = ('%.0f s 内未到达（最后状态：%s）'
++                out.code = 9
++                out.msg = ('%.0f s 内未到达（最后状态：%s）'
+                                     % (self.arrive_timeout, self.tracker_state))
++                self._publish_outcome(out)
+                 return result
+ 
+             # 到达：先作废轨迹再交还执行权，然后才报成功
+             self._invalidate('arrived')
+             self._release_owner('arrived')
+             goal_handle.succeed()
+-            result.error_code = 0
+-            result.error_msg = (
++            out.code = 0
++            out.msg = (
+                 'SIMULATED：已到达（capability=%s，整车=%s）。'
+                 '本结果是仿真底盘闭环，不是实车结论。'
+                 % (report['capability'], report['whole_vehicle_status']))
+-            self.get_logger().warn(result.error_msg)
++            self.get_logger().warn(out.msg)
++            self._publish_outcome(out)
+             return result
+         finally:
+             self.current_goal = None
+diff --git a/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py b/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
+index afd4aa05..d9749234 100644
+--- a/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
++++ b/src/manda_pct_scan_backend/manda_pct_scan_backend/wheel_tracker.py
+@@ -135,6 +135,10 @@ class WheelTracker(Node):
+         self.traj: Optional[np.ndarray] = None
+         self.traj_msg = None
+         self.traj_wall: Optional[float] = None
++        # 轨迹到达时的 ROS 时间：SCAN 的 Bspline.start_time 不是 ROS 时钟
++        # （实测与 now 相差上百秒），直接比较会永远"已过期"。这里以**收到
++        # 时刻**为锚，用 duration 作为可执行窗口——这是可验证的下界。
++        self.traj_ros_wall: Optional[float] = None
+         self.traj_valid = False
+         self.traj_id = -1
+         self.arrive_count = 0
+@@ -202,12 +206,16 @@ class WheelTracker(Node):
+         #   足以把所有执行器线程占满 → 里程计回调被饿死，表现为
+         #   “里程计过期 10 s”但仿真端仍在 42 Hz 发布。dense=400 ⇒ 0.065 s。
+         if bs.traj_id == self.traj_id and self.traj is not None:
++            # 同一条轨迹的重发必须刷新"收到时刻"，否则会被误判过期
+             self.traj_wall = time.monotonic()
++            self.traj_ros_wall = self._ros_now()
++            self.traj_msg = msg
+             return
+         curve = tv.sample_curve(bs, ds=0.02, dense=400)
+         self.traj = curve['pos']
+         self.traj_msg = bs
+         self.traj_id = bs.traj_id
++        self.traj_ros_wall = self._ros_now()
+         self.traj_wall = time.monotonic()
+         self.arrive_count = 0
+         self.get_logger().info(
+@@ -290,14 +298,33 @@ class WheelTracker(Node):
+             self.stop_output('轨迹未通过校验（traj_valid=false）')
+             return
+         if now - self.traj_wall > self.traj_timeout:
+-            self.stop_output('轨迹缓存超时 %.1f s' % (now - self.traj_wall))
+-            return
+-        # Bspline 自身有效期（start_time + duration）
++            # 缓存超时只在"轨迹自身没有可用有效期"时才作为停车依据：
++            # Bspline 自带 start_time+duration 的窗口，窗口内轨迹仍然合法可执行。
++            # 否则规划器一拍不动（例如一次规划覆盖全程、后续不再重发），
++            # 就会被 1 s 缓存超时误判停车，车辆原地不动直到任务超时。
++            _bs = self.traj_msg
++            window_ok = False
++            if _bs is not None and _bs.start_time is not None:
++                if _bs.start_time > 1.0 and float(_bs.duration) > 0.0:
++                    window_ok = (self.traj_ros_wall is not None
++                                 and (self.traj_ros_wall + float(_bs.duration)
++                                      - self._ros_now()) > 0.0)
++            # traj_valid=True 時，轨迹有效性由后端（唯一校验方）负责：
++            # 后端在取消/失败/到达/过期时会置 false。这里再按缓存时间停车，
++            # 会把"一次规划覆盖全程、后续不再重发"的正常情况误判成故障。
++            if not window_ok and not self.traj_valid:
++                self.stop_output('轨迹缓存超时 %.1f s（且 traj_valid=false）'
++                                 % (now - self.traj_wall))
++                return
++        # 可执行窗口：以"收到轨迹的 ROS 时刻"为锚 + duration。
++        # 注意不能用 bs.start_time（SCAN 侧不是 ROS 时钟），否则会立刻判过期。
+         bs = self.traj_msg
+-        if bs is not None and bs.start_time is not None and bs.start_time > 1.0:
+-            remain = bs.start_time + bs.duration - self._ros_now()
++        if (bs is not None and self.traj_ros_wall is not None
++                and float(getattr(bs, 'duration', 0.0)) > 0.0):
++            remain = (self.traj_ros_wall + float(bs.duration)
++                      - self._ros_now())
+             if remain < 0.0:
+-                self.stop_output('轨迹已过期 %.2f s' % (-remain))
++                self.stop_output('轨迹已过期 %.2f s（锚定收到时刻）' % (-remain))
+                 return
+ 
+         p = np.array([self.odom['x'], self.odom['y'], self.odom['z']])
+diff --git a/src/wheeltec_robot_nav2/launch/_manda_env.py b/src/wheeltec_robot_nav2/launch/_manda_env.py
+index e6f18c77..e91d97f9 100644
+--- a/src/wheeltec_robot_nav2/launch/_manda_env.py
++++ b/src/wheeltec_robot_nav2/launch/_manda_env.py
+@@ -48,13 +48,39 @@ def read_env_file(path=None):
+ 
+ 
+ def desired_domain():
+-    """返回应当使用的 domain 字符串。manda.env 为准。"""
++    """返回应当使用的 domain 字符串（**生产默认行为**）。manda.env 为准。"""
+     configured = read_env_file().get("ROS_DOMAIN_ID", "").strip()
+     if configured:
+         return configured
+     return os.environ.get("ROS_DOMAIN_ID", "").strip() or "42"
+ 
+ 
++def production_domain():
++    """工程配置里的生产域（不看终端环境变量）。"""
++    configured = read_env_file().get("ROS_DOMAIN_ID", "").strip()
++    return configured or "42"
++
++
++def resolve_domain(explicit=""):
++    """解析最终域，并判定是否为**隔离测试域**。
++
++    优先级：
++      1. 显式参数 ``explicit``（launch 的 ``ros_domain_id``）
++      2. 环境变量 ``MANDA_TEST_DOMAIN``（命令行临时指定）
++      3. 生产默认：manda.env → 终端 ROS_DOMAIN_ID → 0
++
++    ★ 关键：显式指定测试域时**不得**被内部逻辑改回生产域；
++      同时必须标记为 test，以便 launch 跳过所有 systemd / 生产服务操作。
++    返回 (domain, source, is_test)。
++    """
++    prod = production_domain()
++    chosen = (explicit or "").strip() or os.environ.get(
++        "MANDA_TEST_DOMAIN", "").strip()
++    if chosen:
++        return chosen, "explicit_test", chosen != prod
++    return desired_domain(), "manda_env", False
++
++
+ def domain_summary():
+     """返回 (terminal_domain, forced_domain, mismatch) 供日志打印。"""
+     terminal = os.environ.get("ROS_DOMAIN_ID", "").strip()
+@@ -62,12 +88,24 @@ def domain_summary():
+     return terminal, forced, bool(terminal) and terminal != forced
+ 
+ 
+-def force_domain_actions():
+-    """生成用于 LaunchDescription 的动作列表。"""
++def force_domain_actions(explicit=""):
++    """生成用于 LaunchDescription 的动作列表。
++
++    ``explicit`` 非空时使用该域（隔离测试），且**不做**“与生产不一致”警告——
++    因为那正是测试意图。生产默认调用方式不变。
++    """
+     from launch.actions import LogInfo, SetEnvironmentVariable
+ 
++    domain, source, is_test = resolve_domain(explicit)
++    actions = [SetEnvironmentVariable("ROS_DOMAIN_ID", domain)]
++    if is_test:
++        actions.append(LogInfo(msg=(
++            "[manda] 隔离测试域 ROS_DOMAIN_ID=%s（生产配置=%s，来源=%s）："
++            "本启动不会操作 systemd 定位服务、不会暂停生产进程"
++            % (domain, production_domain(), source))))
++        return actions
++
+     terminal, forced, mismatch = domain_summary()
+-    actions = [SetEnvironmentVariable("ROS_DOMAIN_ID", forced)]
+     if mismatch:
+         actions.append(LogInfo(msg=(
+             "[manda] 警告: 终端 ROS_DOMAIN_ID=%s 与工程配置 %s 不一致，"
+diff --git a/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py b/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+index 42d45a4c..ccda08ad 100644
+--- a/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
++++ b/src/wheeltec_robot_nav2/launch/wheeltec_nav2.launch.py
+@@ -43,7 +43,7 @@ from ament_index_python.packages import get_package_share_directory
+ _LAUNCH_DIR = os.path.dirname(os.path.realpath(__file__))
+ if _LAUNCH_DIR not in sys.path:
+     sys.path.insert(0, _LAUNCH_DIR)
+-from _manda_env import force_domain_actions  # noqa: E402
++from _manda_env import force_domain_actions, production_domain  # noqa: E402
+ 
+ from launch import LaunchDescription  # noqa: E402
+ from launch.actions import (  # noqa: E402
+@@ -111,8 +111,34 @@ def _prepare_navigation(context, *args, **kwargs):
+     if backend not in ('nav2', 'pct_scan'):
+         raise RuntimeError(
+             'navigation_backend 必须是 nav2 或 pct_scan，当前=%r' % backend)
++
++    # ---- 隔离测试域：显式指定时不能被内部逻辑改回生产域 ----
++    explicit_domain = str(LaunchConfiguration('ros_domain_id').perform(context)).strip()
++    prod = production_domain()
++    is_test_domain = bool(explicit_domain) and explicit_domain != prod
++    domain_actions = []
++    if is_test_domain:
++        from launch.actions import SetEnvironmentVariable
++        if backend != 'pct_scan':
++            raise RuntimeError(
++                'ros_domain_id=%s（非生产域 %s）只能与 navigation_backend:=pct_scan 一起用。\n'
++                '  nav2 分支会执行 switch_to_navigation / wait_ready / verify_map，\n'
++                '  这些会操作 systemd 定位服务与生产地图，隔离测试域里必须禁止。'
++                % (explicit_domain, prod))
++        domain_actions = [
++            SetEnvironmentVariable('ROS_DOMAIN_ID', explicit_domain),
++            LogInfo(msg='[nav] 隔离测试域 ROS_DOMAIN_ID=%s（生产=%s）：'
++                        '跳过 systemd 定位/地图校验/生产进程操作'
++                    % (explicit_domain, prod)),
++        ]
++        print('[nav] 隔离测试域 ROS_DOMAIN_ID=%s（生产=%s）' % (explicit_domain, prod),
++              flush=True)
++
+     if backend == 'pct_scan':
+-        return _prepare_pct_scan(context, modes)
++        return domain_actions + _prepare_pct_scan(context, modes)
++
++    # 生产 Nav2 分支：域强制沿用原逻辑（manda.env 为准），行为不变
++    domain_actions = force_domain_actions()
+ 
+     # ================= 以下为原有 Nav2 路径（行为不变） =================
+     # ① 停建图 + 停重复导航 + 确保后台定位服务运行
+@@ -246,7 +272,7 @@ def _prepare_navigation(context, *args, **kwargs):
+         condition=IfCondition(enable_motion_guard),
+     )
+ 
+-    actions = [
++    actions = domain_actions + [
+         LogInfo(msg='[nav] 定位已就绪，启动导航（Ctrl+C 只停导航，定位继续运行）'),
+         Node(
+             name='waypoint_cycle',
+@@ -281,32 +307,62 @@ def _prepare_pct_scan(context, modes):
+     manifest = LaunchConfiguration('map_group_manifest').perform(context)
+     frame = LaunchConfiguration('frame_id').perform(context)
+     lio_config = LaunchConfiguration('lio_config').perform(context)
++    executor_mode = str(LaunchConfiguration('executor_mode').perform(context)).strip()
++    sim_scene = str(LaunchConfiguration('pct_scan_sim_scene').perform(context)).strip()
++    sim_tomogram = str(LaunchConfiguration('pct_scan_tomogram').perform(context)).strip()
++    obstacle_insert_sec = str(LaunchConfiguration('pct_scan_insert_sec').perform(context))
++    obstacle_remove_sec = str(LaunchConfiguration('pct_scan_remove_sec').perform(context))
++    explicit_domain = str(LaunchConfiguration('ros_domain_id').perform(context)).strip()
++    is_test_domain = bool(explicit_domain) and explicit_domain != production_domain()
+ 
+     print('[nav][pct_scan] 后端选择: navigation_backend=pct_scan '
+-          'execution_enabled=%s' % execution_enabled, flush=True)
++          'execution_enabled=%s executor_mode=%s sim_scene=%r domain=%s%s'
++          % (execution_enabled, executor_mode, sim_scene,
++             explicit_domain or production_domain(),
++             '（隔离测试域）' if is_test_domain else ''), flush=True)
+     print('[nav][pct_scan] 不停止建图/不重启雷达/不启动四足控制器/不启动 nav2 控制器栈',
+           flush=True)
+ 
+     # 1) 传感器就绪：只检查，不启动（防止重复启动雷达）
+-    ok, reason = modes.wait_topics(60)
+-    if not ok:
+-        raise RuntimeError(
+-            'pct_scan 后端需要已有的传感器输入，但检查未通过：%s\n'
+-            '  本后端**不会**启动雷达（避免与在建图/定位进程重复）。\n'
+-            '  请先确认 rslidar 驱动与底盘服务在运行：\n'
+-            '    systemctl status %s --no-pager\n'
+-            '    ros2 topic hz /rslidar_points'
+-            % (reason, modes.UNIT_LOCALIZATION))
+-
+-    # 2) LIO 必须在跑（不启动它，也不重启它）
+-    if not modes.topic_has_publisher('/Odometry', timeout=10.0):
+-        raise RuntimeError(
+-            'pct_scan 后端需要持续的 LIO 输入（/Odometry + /cloud_registered），'
+-            '当前没有发布者。\n'
+-            '  · 本后端不会自行启动 FAST-LIO：重启会生成新的 camera_init，\n'
+-            '    新坐标系**不能**直接冒充旧地图的 map。\n'
+-            '  · 请先用既有建图入口启动 LIO（不要重复启动雷达），\n'
+-            '    或使用与地图组 manifest 同一会话的 LIO 进程。')
++    #    ★ 隔离测试域里不做生产传感器检查：那里没有 /scan、/odom_combined、/map，
++    #      也没有 systemd 定位服务。改为检查必要的包/可执行是否存在。
++    if is_test_domain:
++        missing = []
++        for pkg in ('scan_planner', 'pct_planner', 'manda_pct_scan_adapter',
++                    'manda_pct_scan_backend'):
++            try:
++                get_package_share_directory(pkg)
++            except Exception:  # noqa: BLE001
++                missing.append(pkg)
++        if missing:
++            raise RuntimeError(
++                '隔离测试域缺少包：%s\n'
++                '  请先 source 隔离工作区：\n'
++                '    source /nvme/sunrise/manda_cpy/runtime/pct_scan_dev/env.sh'
++                % ', '.join(missing))
++        print('[nav][pct_scan] 隔离测试域：跳过的生产检查 = switch_to_navigation / '
++              'wait_topics(/scan,/odom_combined,/map) / verify_map / wait_ready',
++              flush=True)
++    else:
++        ok, reason = modes.wait_topics(60)
++        if not ok:
++            raise RuntimeError(
++                'pct_scan 后端需要已有的传感器输入，但检查未通过：%s\n'
++                '  本后端**不会**启动雷达（避免与在建图/定位进程重复）。\n'
++                '  请先确认 rslidar 驱动与底盘服务在运行：\n'
++                '    systemctl status %s --no-pager\n'
++                '    ros2 topic hz /rslidar_points'
++                % (reason, modes.UNIT_LOCALIZATION))
++
++        # 2) LIO 必须在跑（不启动它，也不重启它）
++        if not modes.topic_has_publisher('/Odometry', timeout=10.0):
++            raise RuntimeError(
++                'pct_scan 后端需要持续的 LIO 输入（/Odometry + /cloud_registered），'
++                '当前没有发布者。\n'
++                '  · 本后端不会自行启动 FAST-LIO：重启会生成新的 camera_init，\n'
++                '    新坐标系**不能**直接冒充旧地图的 map。\n'
++                '  · 请先用既有建图入口启动 LIO（不要重复启动雷达），\n'
++                '    或使用与地图组 manifest 同一会话的 LIO 进程。')
+ 
+     # 3) 地图组：给了 manifest 就必须通过；没给则显式标 NOT_READY
+     if manifest:
+@@ -331,19 +387,30 @@ def _prepare_pct_scan(context, modes):
+             os.path.join(backend_share, 'launch', 'pct_scan_backend.launch.py')),
+         launch_arguments={
+             'execution_enabled': 'true' if execution_enabled else 'false',
++            'executor_mode': executor_mode,
+             'map_group_manifest': manifest,
+             'frame_id': frame,
+             'lio_config': lio_config,
++            'sim_scene': sim_scene,
++            'sim_tomogram': sim_tomogram,
++            'obstacle_insert_sec': obstacle_insert_sec,
++            'obstacle_remove_sec': obstacle_remove_sec,
+         }.items(),
+     )
+ 
+-    return [
+-        LogInfo(msg='[nav][pct_scan] 启动 PCT/SCAN 后端（规划校验；'
+-                    'execution_enabled=%s）' % execution_enabled),
++    actions = [
++        LogInfo(msg='[nav][pct_scan] 启动 PCT/SCAN 后端（execution_enabled=%s, '
++                    'executor_mode=%s）'
++                    % (execution_enabled, executor_mode)),
+         LogInfo(msg='[nav][pct_scan] Nav2 控制器栈与 SCAN 四足控制器均未启动；'
+                     '/navigate_to_pose 不存在'),
+         backend_launch,
+     ]
++    if sim_scene:
++        actions.insert(1, LogInfo(msg=(
++            '[nav][pct_scan] 仿真链：scene=%s（仅测试域；不发布速度到真实底盘）'
++            % sim_scene)))
++    return actions
+ 
+ 
+ def generate_launch_description():
+@@ -363,7 +430,6 @@ def generate_launch_description():
+ 
+     return LaunchDescription([
+         # 强制与常驻定位使用同一 ROS_DOMAIN_ID
+-        *force_domain_actions(),
+         DeclareLaunchArgument(
+             'map', default_value=default_map,
+             description='期望加载的地图 yaml（用于启动前一致性校验）'),
+@@ -414,5 +480,27 @@ def generate_launch_description():
+             default_value='/nvme/sunrise/manda_cpy/src/manda_3d_perception/config/'
+                           'fastlio_airy.yaml',
+             description='FAST-LIO 配置（pct_scan 后端读取 T_I_L 外参）'),
++        DeclareLaunchArgument(
++            'executor_mode', default_value='none',
++            description=('pct_scan 后端的执行器模式。none（默认）=不执行、'
++                         '不返回导航成功；sim=交给仿真底盘，到达后才成功并标注 SIMULATED')),
++        DeclareLaunchArgument(
++            'ros_domain_id', default_value='',
++            description=('显式指定 ROS 域（隔离测试用，例如 77）。为空时沿用 manda.env '
++                         '的生产域（默认行为不变）。指定非生产域时会跳过所有 systemd/'
++                         '生产服务操作')),
++        DeclareLaunchArgument(
++            'pct_scan_sim_scene', default_value='',
++            description=('非空时在 pct_scan 分支内启动仿真链（sim_scene/adapter/SCAN/'
++                         'PCT/sim_chassis/wheel_tracker）。仅允许在隔离测试域使用')),
++        DeclareLaunchArgument(
++            'pct_scan_tomogram', default_value='',
++            description='pct_scan 仿真链使用的 tomogram pickle 路径'),
++        DeclareLaunchArgument(
++            'pct_scan_insert_sec', default_value='-1',
++            description='仿真动态障碍插入时刻（秒，-1=不插入）'),
++        DeclareLaunchArgument(
++            'pct_scan_remove_sec', default_value='-1',
++            description='仿真动态障碍移除时刻（秒，-1=不移除）'),
+         OpaqueFunction(function=_prepare_navigation),
+     ])

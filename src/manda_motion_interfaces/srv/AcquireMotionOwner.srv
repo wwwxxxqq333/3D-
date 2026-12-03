@@ -1,0 +1,13 @@
+# 申请唯一运动执行权
+#
+# 同一时刻只允许一个运动执行者（Nav2 / CrabToPose / 人工）。桥只在
+# 执行权持有者的指令来源上放行 0x402；其他来源的 Twist 一律丢弃并计入日志，
+# 避免"两个节点同时发 /cmd_vel，谁后到谁生效"。
+
+string owner_name             # "nav2" / "crab_to_pose" / ...
+uint32 requested_mode         # 期望进入的模式 (1/2/4)
+float64 lease_sec             # 租约秒数（0 = 默认 lease）；超时未续租自动释放
+---
+bool success
+uint32 token                  # 后续 RequestMotionMode / ReleaseMotionOwner 必须携带
+string message

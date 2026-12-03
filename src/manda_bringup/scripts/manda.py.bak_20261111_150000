@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+manda.py — 模块化入口（每个步骤一个独立模块，可单独运行、可单独重跑）
+
+设计原则
+========
+1. **一个模块只做一件事**：不把「建图→存图→初始化→导航→航点」串成一条龙。
+   每一步都能单独执行、单独验证、单独重试，失败也只影响这一步。
+2. **模块之间只通过「状态」耦合**，不通过「调用链」耦合：
+   模块启动前检查自己需要的前置状态，不满足就明确告诉你该跑哪个模块，
+   而不是偷偷替别的模块干活。
+3. **可重跑**：幂等。已经在目标状态的模块再跑一次不会破坏现场。
+
+模块清单
+========
+    模块①  manda map start      启动建图（slam_toolbox）
+    模块②  manda map save       保存地图 + 自动备份
+    模块③  manda map stop       关闭建图 → 恢复后台定位
+    模块④  manda init           初始化一次坐标（写位姿记忆）
+    模块⑤  manda nav start      启动导航
+    模块⑥  manda wp start       启动航点任务
+
+辅助：
+    manda loc start|stop|restart|status    单独操作后台定位
+    manda status                           看当前处于哪个模块 + 下一步该跑什么
+
+首次建图 / 换图：① → ② → ③ → ④ → ⑤ → ⑥
+日常使用（同图、车没动）：⑤ → ⑥
+
+耗时说明（不需要手动 sleep）
+==========================
+    map start   约 15~40s（要等旧定位和驱动完全退出）
+    map save    约 1~5s（含自动备份）
+    map stop    约 5~20s（等建图驱动退出、定位起来）
+    init        约 20~60s（等 AMCL 用激光收敛并落盘）
+    nav start   约 20~30s（先校验再起导航节点）
+    wp start    取决于航点数量
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+WORKSPACE = os.environ.get("WORKSPACE", "/nvme/sunrise/manda_cpy")
+POSE_DIR = os.path.join(WORKSPACE, "runtime", "pose_memory")
+MAP_BACKUP_DIR = os.path.join(WORKSPACE, "runtime", "maps")
+
+RET_OK = 0
+RET_FAIL = 1
+
+
+# ---------------------------------------------------------------
+# 基础工具
+# ---------------------------------------------------------------
+def log(message):
+    print("[manda] %s" % message, flush=True)
+
+
+def head(title):
+    print("\n" + "=" * 60, flush=True)
+    print(" %s" % title, flush=True)
+    print("=" * 60, flush=True)
+
+
+def fail(message, hint=None):
+    print("\n❌ %s" % message, flush=True)
+    if hint:
+        for line in hint.strip().splitlines():
+            print("   %s" % line, flush=True)
+    return RET_FAIL
+
+
+def next_step(module_name, command):
+    print("\n👉 下一步：%s" % module_name, flush=True)
+    print("   %s" % command, flush=True)
+
+
+def _load_modes():
+    from ament_index_python.packages import get_package_share_directory
+    python_dir = os.path.join(get_package_share_directory("manda_bringup"),
+                              "python")
+    if python_dir not in sys.path:
+        sys.path.insert(0, python_dir)
+    import manda_modes
+    return manda_modes
+
+
+def _launch(command, args):
+    """用与 setenv 无关的干净环境前台启动 ROS 命令（Ctrl+C 直接生效）。"""
+    modes = _load_modes()
+    env = modes.child_env()
+    argv = [shutil.which("ros2") or "ros2"] + list(args)
+    log("执行：%s" % " ".join(argv))
+    os.execvpe(argv[0], argv, env)
+
+
+def _run(command, args, timeout=None):
+    modes = _load_modes()
+    try:
+        return subprocess.call(
+            [shutil.which("ros2") or "ros2"] + list(args),
+            env=modes.child_env(), timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124
+    except OSError as error:
+        log("执行失败：%s" % error)
+        return 127
+
+
+def _file_snapshot(*paths):
+    result = {}
+    for path in paths:
+        try:
+            result[path] = os.path.getmtime(path)
+        except OSError:
+            result[path] = None
+    return result
+
+
+def map_prefix():
+    """返回 map_saver 写入的前缀（解析符号链接，落在源码目录）。"""
+    from ament_index_python.packages import get_package_share_directory
+    share = get_package_share_directory("wheeltec_nav2")
+    yaml_path = os.path.join(share, "map", "WHEELTEC.yaml")
+    if os.path.islink(yaml_path):
+        base = os.path.dirname(os.path.realpath(yaml_path))
+    else:
+        base = os.path.dirname(yaml_path)
+    return os.path.join(base, "WHEELTEC")
+
+
+def saved_pose():
+    """读取位姿记忆，返回 (record, mtime) 或 (None, 0)。"""
+    import json
+    path = os.path.join(POSE_DIR, "last_pose.json")
+    try:
+        mtime = os.path.getmtime(path)
+        with open(path, encoding="utf-8") as stream:
+            record = json.load(stream)["record"]
+        return record, mtime
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return None, 0.0
+
+
+def newest_map_backup():
+    try:
+        names = [name for name in os.listdir(MAP_BACKUP_DIR)
+                 if name.endswith(".yaml")]
+    except OSError:
+        return None
+    if not names:
+        return None
+    path = max((os.path.join(MAP_BACKUP_DIR, name) for name in names),
+               key=os.path.getmtime)
+    return path
+
+
+# ---------------------------------------------------------------
+# 模块① 启动建图
+# ---------------------------------------------------------------
+def cmd_map_start(args):
+    modes = _load_modes()
+    head("模块 ① / 6：启动建图")
+    log("地图文件：%s" % (modes.configured_map_file() or "（未配置）"))
+    log("模式切换（停导航/停定位/清残留驱动）由 launch 内部完成，只在需要时执行")
+    print(flush=True)
+    _launch("map start", ["launch", "wheeltec_slam_toolbox",
+                          "online_async_launch.py"] + args.extra)
+
+
+# ---------------------------------------------------------------
+# 模块② 保存地图
+# ---------------------------------------------------------------
+def cmd_map_save(args):
+    modes = _load_modes()
+    head("模块 ② / 6：保存地图")
+
+    # 前置：确实在跑 SLAM。不在的话存出来的必然是空图/旧图。
+    if not modes.pids(modes.MAPPING_PATTERN):
+        return fail(
+            "没有检测到正在运行的建图进程（slam_toolbox）。",
+            "本模块只负责存图，不会替你启动建图。\n"
+            "先执行：manda map start")
+
+    prefix = map_prefix()
+    log("保存目标：%s.yaml / .pgm" % prefix)
+    if os.path.islink(os.path.join(
+            os.path.dirname(prefix), "WHEELTEC.yaml")):  # pragma: no cover
+        log("⚠️  警告：地图路径仍是符号链接，写入可能不生效")
+
+    before = _file_snapshot(prefix + ".yaml", prefix + ".pgm")
+    backup_before = newest_map_backup()
+    backup_before_mtime = (os.path.getmtime(backup_before)
+                           if backup_before else 0.0)
+    print(flush=True)
+
+    rc = _run("map save", ["launch", "wheeltec_nav2", "save_map.launch.py"],
+              timeout=180)
+    after = _file_snapshot(prefix + ".yaml", prefix + ".pgm")
+
+    print(flush=True)
+    head("保存结果")
+    ok = True
+    for path in (prefix + ".yaml", prefix + ".pgm"):
+        name = os.path.basename(path)
+        if after.get(path) is None:
+            ok = False
+            print("  ❌ 未生成 %s" % name, flush=True)
+            continue
+        size = os.path.getsize(path)
+        if size <= 0:
+            ok = False
+            print("  ❌ %s 是空文件" % name, flush=True)
+            continue
+        changed = after[path] != before.get(path)
+        print("  %s %s  %d 字节  修改时间 %s%s"
+              % ("✅" if changed else "⚠️ ", name, size,
+                 time.strftime("%F %T", time.localtime(after[path])),
+                 "" if changed else "（本次未更新）"), flush=True)
+        if not changed:
+            ok = False
+
+    backup_after = newest_map_backup()
+    backup_mtime = os.path.getmtime(backup_after) if backup_after else 0.0
+    if backup_after and backup_mtime > backup_before_mtime:
+        print("  ✅ 已备份：%s" % backup_after, flush=True)
+    else:
+        print("  ⚠️  未发现新的备份文件（runtime/maps），请检查 backup_map.sh",
+              flush=True)
+
+    if rc != 0:
+        return fail("map_saver 退出码 %d，地图可能未保存成功。" % rc,
+                    "检查：ros2 launch wheeltec_nav2 save_map.launch.py")
+    if not ok:
+        return fail("地图文件没有按预期更新。",
+                    "确认建图确实在跑、/map 有数据：manda status")
+
+    print("\n✅ 地图已保存并备份", flush=True)
+    next_step("模块③：关闭建图，恢复后台定位",
+              "manda map stop")
+    print("   （不要在存图前 Ctrl+C，否则可能只写了一半）", flush=True)
+    return RET_OK
+
+
+# ---------------------------------------------------------------
+# 模块③ 关闭建图 → 恢复定位
+# ---------------------------------------------------------------
+def cmd_map_stop(args):
+    modes = _load_modes()
+    head("模块 ③ / 6：关闭建图，恢复后台定位")
+
+    try:
+        modes.stop_mapping()
+    except Exception as error:
+        return fail("停止建图失败：%s" % error,
+                    "强制清理：bash %s/kill_all.sh" % WORKSPACE)
+
+    state = modes.unit_state(modes.UNIT_LOCALIZATION)
+    if state != "active":
+        return fail("后台定位没有恢复（当前 %s）" % state,
+                    "手动启动：manda loc start")
+
+    ok, reason = modes.wait_topics(90)
+    if not ok:
+        return fail("定位已启动，但传感器话题没有数据：%s" % reason,
+                    "排查：manda status")
+
+    # 位姿是否立即可用，取决于新图是否变化。
+    # 换图后 pose_memory 会拒绝套用旧位姿（SAVED_MAP_OR_FRAME_MISMATCH），
+    # 这是正确的保护，此时应当去跑模块④，而不是算本模块失败。
+    ok, reason = modes.wait_ready(45)
+    if ok:
+        print("\n✅ 建图已关闭，后台定位已恢复，位姿有效（沿用上次记忆）",
+              flush=True)
+        next_step("模块⑤：启动导航", "manda nav start")
+        print("   （同一张图、车没动过 → 不需要模块④）", flush=True)
+        return RET_OK
+
+    status = modes.pose_memory_status() or "未知"
+    print("\n✅ 建图已关闭，后台定位已在运行", flush=True)
+    print("   位姿待初始化（pose_memory 状态：%s）" % status, flush=True)
+    if status in ("SAVED_MAP_OR_FRAME_MISMATCH", "WAIT_MAP",
+                  "FIRST_USE_WAIT_MANUAL_INITIAL_POSE"):
+        print("   原因：换图/首次使用 → 旧位姿不再适用，这是有意的保护。",
+              flush=True)
+    next_step("模块④：把车放回标记起点并对齐车头，然后初始化坐标",
+              "manda init")
+    return RET_OK
+
+
+# ---------------------------------------------------------------
+# 模块④ 初始化坐标
+# ---------------------------------------------------------------
+def cmd_init(args):
+    head("模块 ④ / 6：初始化坐标")
+    command = ["launch", "manda_bringup", "reset_origin.launch.py"]
+    if args.x is not None:
+        command.append("x:=%s" % args.x)
+    if args.y is not None:
+        command.append("y:=%s" % args.y)
+    if args.yaw is not None:
+        command.append("yaw:=%s" % args.yaw)
+    print("默认标记起点 = (0, 0, 0)；需要别的已知位姿时用 x:= y:= yaw:=",
+          flush=True)
+    print("", flush=True)
+    _launch("init", command)
+
+
+# ---------------------------------------------------------------
+# 模块⑤ 启动导航
+# ---------------------------------------------------------------
+def cmd_nav_start(args):
+    modes = _load_modes()
+    head("模块 ⑤ / 6：启动导航")
+
+    state = modes.unit_state(modes.UNIT_LOCALIZATION)
+    if state not in ("active",):
+        log("后台定位未运行（%s），启动它（只启动，不初始化位姿）" % state)
+        try:
+            modes.ensure_localization()
+        except Exception as error:
+            return fail("后台定位启动失败：%s" % error,
+                        "排查：manda loc status")
+
+    if modes.pose_memory_ready():
+        log("位姿记忆 READY ✅ 直接复用，不重置坐标")
+    else:
+        status = modes.pose_memory_status() or "未知"
+        log("位姿记忆当前为 %s，导航会在就绪门控处停下并提示你初始化" % status)
+        log("若因此失败，执行模块④：manda init")
+
+    print(flush=True)
+    _launch("nav start", ["launch", "wheeltec_nav2",
+                          "wheeltec_nav2.launch.py"] + args.extra)
+
+
+# ---------------------------------------------------------------
+# 模块⑥ 启动航点
+# ---------------------------------------------------------------
+def cmd_wp_start(args):
+    head("模块 ⑥ / 6：启动航点任务")
+    command = ["launch", "waypoint_action_publisher",
+               "waypoint_navigator.launch.py"]
+    if args.file:
+        command.append("waypoints_file:=%s" % args.file)
+    print("前置：模块⑤ 已在另一个终端运行并处于 active", flush=True)
+    print("本模块只发导航目标，不会启动或重启任何定位/导航节点。", flush=True)
+    print("", flush=True)
+    _launch("wp start", command)
+
+
+# ---------------------------------------------------------------
+# 一条命令：导航 + 航点
+# ---------------------------------------------------------------
+def cmd_run(args):
+    """等价于 ⑤ ⑥ 两个终端，但启动顺序与就绪门控由 launch 内部保证。"""
+    modes = _load_modes()
+    head("一条命令：导航 + 就绪门控 + 航点任务")
+
+    state = modes.unit_state(modes.UNIT_LOCALIZATION)
+    if state not in ("active",):
+        log("后台定位未运行（%s），launch 内部会自动启动它" % state)
+    if modes.pose_memory_ready():
+        log("位姿记忆 READY ✅ 沿用上次位姿")
+    else:
+        status = modes.pose_memory_status() or "未知"
+        log("位姿记忆当前为 %s" % status)
+        log("同图且车未移动时会自动恢复；否则导航会在就绪门控处停下并提示")
+        log("需要重新定位时先执行：manda init")
+
+    command = ["launch", "manda_bringup", "full_task.launch.py"]
+    if args.file:
+        command.append("waypoints_file:=%s" % args.file)
+    if args.nav_only:
+        command.append("start_waypoints:=false")
+    print(flush=True)
+    _launch("run", command + args.extra)
+
+
+# ---------------------------------------------------------------
+# 定位模块（独立操作）
+# ---------------------------------------------------------------
+def cmd_loc(args):
+    modes = _load_modes()
+    head("后台定位：%s" % args.action)
+
+    if args.action == "status":
+        state = modes.unit_state(modes.UNIT_LOCALIZATION)
+        print("  manda-localization : %s" % state, flush=True)
+        print("  chassis_bridge     : %d" % modes.count(r"chassis_bridge_node"),
+              flush=True)
+        print("  lslidar            : %d" % modes.count(r"lslidar_driver_node"),
+              flush=True)
+        print("  pose_memory/status : %s"
+              % (modes.pose_memory_status() or "未收到"), flush=True)
+        return RET_OK
+
+    if args.action == "start":
+        try:
+            modes.ensure_localization()
+        except Exception as error:
+            return fail("启动定位失败：%s" % error)
+        ok, reason = modes.wait_topics(90)
+        if not ok:
+            return fail("定位已启动，但话题无数据：%s" % reason)
+        print("\n✅ 后台定位已在运行（位姿由记忆自动恢复，不重置）", flush=True)
+        return RET_OK
+
+    if args.action == "stop":
+        if not modes.stop_unit(modes.UNIT_LOCALIZATION, 60):
+            return fail("停止定位失败")
+        print("\n✅ 后台定位已停止", flush=True)
+        print("   注意：建图/导航都无法在定位停止时正常工作", flush=True)
+        return RET_OK
+
+    try:
+        modes.restart_localization()
+    except Exception as error:
+        return fail("重启定位失败：%s" % error)
+    ok, reason = modes.wait_topics(90)
+    if not ok:
+        return fail("定位已重启，但话题无数据：%s" % reason)
+    print("\n✅ 后台定位已重启并重新加载地图", flush=True)
+    print("   位姿会自动从记忆恢复；换图后请执行：manda init", flush=True)
+    return RET_OK
+
+
+# ---------------------------------------------------------------
+# 状态总览
+# ---------------------------------------------------------------
+def cmd_status(args):
+    modes = _load_modes()
+    head("manda 模块状态")
+
+    domain = modes.desired_domain()
+    env_domain = os.environ.get("ROS_DOMAIN_ID", "").strip()
+    print("  ROS_DOMAIN_ID      : %s%s"
+          % (domain,
+             "" if not env_domain or env_domain == domain
+             else "  ⚠️ 终端=%s（会被强制对齐）" % env_domain), flush=True)
+    print("  地图文件           : %s"
+          % (modes.configured_map_file() or "（未配置）"), flush=True)
+
+    loc = modes.unit_state(modes.UNIT_LOCALIZATION)
+    mapping = modes.unit_state(modes.UNIT_MAPPING)
+    navigation = modes.unit_state(modes.UNIT_NAVIGATION)
+
+    print("", flush=True)
+    print("  manda-localization : %s" % loc, flush=True)
+    print("  manda-mapping      : %s%s"
+          % (mapping, "（服务）" if mapping == "active" else ""), flush=True)
+    print("  manda-navigation   : %s" % navigation, flush=True)
+
+    manual_mapping = modes.count(modes.MAPPING_PATTERN)
+    nav_procs = modes.count(modes.NAVIGATION_PATTERN)
+    chassis = modes.count(r"chassis_bridge_node")
+    lidar = modes.count(r"lslidar_driver_node")
+    slam = modes.count(r"async_slam_toolbox_node|sync_slam_toolbox_node")
+
+    print("", flush=True)
+    print("  底盘驱动           : %d%s"
+          % (chassis, "  ⚠️ 重复" if chassis > 1 else ""), flush=True)
+    print("  雷达驱动           : %d%s"
+          % (lidar, "  ⚠️ 重复" if lidar > 1 else ""), flush=True)
+    print("  slam_toolbox       : %d" % slam, flush=True)
+    print("  导航节点           : %d" % nav_procs, flush=True)
+    if manual_mapping and mapping != "active":
+        print("  ⚠️  检测到手工建图进程（未走服务）", flush=True)
+
+    status = modes.pose_memory_status()
+    ready = modes.pose_memory_ready()
+    record, mtime = saved_pose()
+    print("", flush=True)
+    print("  pose_memory/status : %s" % (status or "未收到"), flush=True)
+    print("  pose_memory/ready  : %s" % (ready, ), flush=True)
+    if record:
+        print("  已保存位姿         : x=%.3f y=%.3f yaw=%.1f°  (%s)"
+              % (record["x"], record["y"], record["yaw"] * 57.2957795,
+                 time.strftime("%F %T", time.localtime(mtime))), flush=True)
+    else:
+        print("  已保存位姿         : 无（需要初始化）", flush=True)
+
+    backup = newest_map_backup()
+    if backup:
+        print("  最新地图备份       : %s (%s)"
+              % (os.path.basename(backup),
+                 time.strftime("%F %T", time.localtime(
+                     os.path.getmtime(backup)))), flush=True)
+
+    # ---- 当前处于哪个模块 / 下一步 ----
+    print()
+    if slam or mapping == "active":
+        print("📍 当前：模块① 建图进行中", flush=True)
+        next_step("建完图后：模块② 保存地图", "manda map save")
+    elif nav_procs or navigation == "active":
+        print("📍 当前：模块⑤ 导航运行中", flush=True)
+        if ready:
+            next_step("需要跑航点时：模块⑥", "manda wp start")
+        else:
+            next_step("位姿未就绪，先初始化：模块④", "manda init")
+    elif loc == "active" and ready:
+        print("📍 当前：定位常驻 + 位姿有效（没有导航在跑）", flush=True)
+        next_step("模块⑤：启动导航", "manda nav start")
+    elif loc == "active":
+        print("📍 当前：定位常驻，位姿待初始化", flush=True)
+        next_step("模块④：把车放回标记起点并对齐车头，然后初始化", "manda init")
+    else:
+        print("📍 当前：定位未运行", flush=True)
+        next_step("模块① 建图，或模块 loc start 只启动定位",
+                  "manda map start   /   manda loc start")
+    return RET_OK
+
+
+# ---------------------------------------------------------------
+# 入口
+# ---------------------------------------------------------------
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="manda",
+        description="manda 模块化入口：每个步骤一个独立模块",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""模块顺序（首次建图 / 换图）：
+  ① manda map start    启动建图
+  ② manda map save     保存地图 + 备份
+  ③ manda map stop     关闭建图、恢复后台定位
+  ④ manda init         初始化坐标（默认 0,0,0）
+  ⑤ manda nav start    启动导航
+  ⑥ manda wp start     启动航点
+
+日常使用（同一张图、车没动过）：
+  一个终端：manda run          ← 导航 + 就绪门控 + 航点，一条命令
+  或分两个终端：⑤ → ⑥
+
+一条命令的附加用法：
+  manda run --file /abs/x.json     指定航点文件
+  manda run --nav-only             只起导航，不跑航点
+  manda run multimode_dry_run:=true  只看多模式候选，不发速度
+  （冒号等号形式的参数会原样透传给 full_task.launch.py）
+
+辅助：
+  manda status                     当前状态 + 下一步该跑什么
+  manda loc start|stop|restart    单独操作后台定位
+""")
+    sub = parser.add_subparsers(dest="command")
+
+    map_parser = sub.add_parser("map", help="建图三模块：start / save / stop")
+    map_sub = map_parser.add_subparsers(dest="action", required=True)
+    p = map_sub.add_parser("start", help="模块① 启动建图")
+    p.add_argument("extra", nargs="*", help="透传给 slam 的启动参数")
+    p.set_defaults(func=cmd_map_start)
+    p = map_sub.add_parser("save", help="模块② 保存地图")
+    p.set_defaults(func=cmd_map_save)
+    p = map_sub.add_parser("stop", help="模块③ 关闭建图并恢复定位")
+    p.set_defaults(func=cmd_map_stop)
+
+    init_parser = sub.add_parser("init", help="模块④ 初始化坐标")
+    init_parser.add_argument("--x", default=None)
+    init_parser.add_argument("--y", default=None)
+    init_parser.add_argument("--yaw", default=None, help="弧度，0=地图 +x")
+    init_parser.set_defaults(func=cmd_init)
+
+    nav_parser = sub.add_parser("nav", help="模块⑤ 启动导航")
+    nav_sub = nav_parser.add_subparsers(dest="action", required=True)
+    p = nav_sub.add_parser("start", help="启动导航")
+    p.add_argument("extra", nargs="*", help="透传给导航的启动参数")
+    p.set_defaults(func=cmd_nav_start)
+
+    wp_parser = sub.add_parser("wp", help="模块⑥ 启动航点")
+    wp_sub = wp_parser.add_subparsers(dest="action", required=True)
+    p = wp_sub.add_parser("start", help="启动航点任务")
+    p.add_argument("--file", default=None, help="航点 JSON 绝对路径")
+    p.set_defaults(func=cmd_wp_start)
+
+    run_parser = sub.add_parser(
+        "run", help="一条命令：导航 + 航点（等价 ⑤+⑥ 两个终端）")
+    run_parser.add_argument("--file", default=None, help="航点 JSON 绝对路径")
+    run_parser.add_argument("--nav-only", dest="nav_only", action="store_true",
+                            help="只起导航，不启动航点任务")
+    run_parser.add_argument("extra", nargs="*",
+                            help="透传给 full_task.launch.py 的参数")
+    run_parser.set_defaults(func=cmd_run)
+
+    loc_parser = sub.add_parser("loc", help="单独操作后台定位")
+    loc_parser.add_argument("action",
+                            choices=("start", "stop", "restart", "status"))
+    loc_parser.set_defaults(func=cmd_loc)
+
+    status_parser = sub.add_parser("status", help="状态总览 + 下一步提示")
+    status_parser.set_defaults(func=cmd_status)
+
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return RET_OK
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        print("\n[manda] 已中断（后台定位不受影响）", flush=True)
+        return RET_FAIL
+    except Exception as error:  # noqa: BLE001
+        return fail("%s: %s" % (type(error).__name__, error),
+                    "排查：manda status")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
