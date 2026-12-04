@@ -223,6 +223,49 @@ inline CrabRetryAction decideCrabRetry(
   return tf_fresh ? CrabRetryAction::kRetryNow : CrabRetryAction::kWaitForTf;
 }
 
+// ============================================================
+// ★ 2026-12-04：途中（NavigateToPose）ABORTED 的有限重试判定
+// ------------------------------------------------------------
+// 动机：2026-12-04 只读取证确认，13:57 那次 ABORTED 由点云链路的
+//   **临时**投递断档引起（秒级自行恢复），航点器当时按"原因不明"直接
+//   终止了整个航点任务，且没有任何同航点重试机会。
+//
+// 边界（不得放宽）：
+//   · 只对 ABORTED 重试；取消 / 急停 / 保护锁存 / 动作不确定 一律终止；
+//   · 已在末端接管（terminal_stop / near_takeover）后绝不重发导航目标
+//     —— 那是"用 DUBIN(R_min) 绕圈"的老坑；
+//   · 有界：预算由参数控制，用尽即终止；**不跳过航点**。
+// ============================================================
+inline constexpr int8_t kActionResultUnknown = 0;      // STATUS_UNKNOWN
+inline constexpr int8_t kActionResultSucceeded = 4;    // STATUS_SUCCEEDED
+inline constexpr int8_t kActionResultCanceled = 5;     // STATUS_CANCELED
+inline constexpr int8_t kActionResultAborted = 6;      // STATUS_ABORTED
+
+struct NavAbortInput
+{
+  int8_t result_code{kActionResultUnknown};
+  bool external_cancel{false};
+  bool action_uncertain{false};
+  bool fault_stop{false};
+  bool terminal_stop{false};
+  bool near_takeover{false};
+};
+
+/// 这次结束是否可以「同航点重试」。
+inline bool isRetryableNavAbort(const NavAbortInput & in)
+{
+  return in.result_code == kActionResultAborted &&
+         !in.external_cancel && !in.action_uncertain &&
+         !in.fault_stop && !in.terminal_stop && !in.near_takeover;
+}
+
+/// 重试预算是否还有余量（budget<=0 表示关闭）。
+inline bool navAbortRetryBudgetLeft(int used, int budget)
+{
+  const int b = budget < 0 ? 0 : budget;
+  return used >= 0 && used < b;
+}
+
 }  // namespace waypoint_nav
 
 #endif  // WAYPOINT_ACTION_PUBLISHER__TERMINAL_RETRY_HPP_

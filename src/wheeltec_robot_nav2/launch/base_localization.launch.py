@@ -93,6 +93,9 @@ def generate_launch_description():
     params_file = LaunchConfiguration("params")
     use_sim_time = LaunchConfiguration("use_sim_time")
     use_imu = LaunchConfiguration("use_imu")
+    # ★ 2026-12-04：cloud_to_scan 订阅端 QoS（默认=改造前行为）
+    airy_scan_sub_reliable = LaunchConfiguration("airy_scan_sub_reliable")
+    airy_scan_sub_depth = LaunchConfiguration("airy_scan_sub_depth")
     autostart = LaunchConfiguration("autostart")
     state_directory = LaunchConfiguration("state_directory")
     save_period = LaunchConfiguration("save_period")
@@ -101,7 +104,12 @@ def generate_launch_description():
     chassis_and_sensors = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(wheeltec_nav_launch_dir, "robot_base.launch.py")),
-        launch_arguments={"use_imu": use_imu}.items(),
+        launch_arguments={
+            "use_imu": use_imu,
+            # ★ 2026-12-04：cloud_to_scan 订阅端 QoS（默认=改造前行为）
+            "airy_scan_sub_reliable": airy_scan_sub_reliable,
+            "airy_scan_sub_depth": airy_scan_sub_depth,
+        }.items(),
     )
 
     # map_server + amcl + lifecycle_manager_localization。
@@ -156,6 +164,13 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "use_imu", default_value="true",
             description="EKF 是否融合 IMU（true=轮速+IMU，false=仅轮速）"),
+        DeclareLaunchArgument(
+            "airy_scan_sub_reliable", default_value="true",
+            description="cloud_to_scan 的 /rslidar_points 订阅端是否用 RELIABLE"
+                        "（默认=改造前行为；对照试验用 false）"),
+        DeclareLaunchArgument(
+            "airy_scan_sub_depth", default_value="0",
+            description="cloud_to_scan 订阅队列深度；0 = 沿用 queue_depth(10)"),
         DeclareLaunchArgument(
             "autostart", default_value="true",
             description="自动激活 map_server 与 amcl 生命周期节点"),

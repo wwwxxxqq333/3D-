@@ -405,6 +405,38 @@ public:
       "TF 新鲜阈值 %.2f s（tf_stale_stop_sec 不变，仍立即停车）",
       terminal_crab_retry_max_, terminal_tf_recover_sec_, terminal_tf_fresh_sec_);
 
+    // ============================================================
+    // ★ 2026-12-04：途中 NavigateToPose ABORTED 的同航点有限重试
+    // ------------------------------------------------------------
+    // 现场 13:57:02（航点 2/4）：Nav2 以 ABORTED 结束（非取消、非急停、
+    // 非动作不确定），航点器判为「原因不明」直接终止整个任务。
+    // 2026-12-04 只读取证结论：该 ABORTED 由点云链路的**临时**投递断档
+    // 引起（1.1 s 级，秒级自行恢复），当时车仍停在路径上。
+    //
+    // 现仅补「已明确恢复才重试」的有界分支，**不放宽任何验收**：
+    //   · 只重试 ABORTED，且必须 !external_cancel / !action_uncertain /
+    //     !fault_stop / !terminal_stop / !near_takeover；
+    //   · 取消 / 急停 / 保护锁存 / 动作不确定 ⇒ 一律不重试；
+    //   · 重试前要求 motion_guard 就绪 + 位姿链连续新鲜 0.3 s；
+    //   · **不跳过航点**，始终重发同一航点的同一目标；
+    //   · 成功后仍走原有末端两阶段与 3 cm/3° 验收。
+    // 默认 1 次（可用 nav_abort_retry_max:=0 关闭，回到旧行为）。
+    // ============================================================
+    nav_abort_retry_max_ = this->declare_parameter<int>(
+      "nav_abort_retry_max", 1);
+    nav_abort_retry_wait_sec_ = this->declare_parameter<double>(
+      "nav_abort_retry_wait_sec", 6.0);
+    if (nav_abort_retry_max_ < 0) {
+      nav_abort_retry_max_ = 0;
+    }
+    if (nav_abort_retry_wait_sec_ < terminal_tf_recover_sec_) {
+      nav_abort_retry_wait_sec_ = terminal_tf_recover_sec_;
+    }
+    RCLCPP_INFO(get_logger(),
+      "[途中重试] Nav2 ABORTED（非取消/非急停）: 同航点重试 %d 次 | "
+      "等链路恢复 %.1f s | 要求 motion_guard 就绪 + TF 新鲜 %.2f s",
+      nav_abort_retry_max_, nav_abort_retry_wait_sec_, terminal_tf_fresh_sec_);
+
     if (terminal_max_position_adjustments_ < 0) {
       terminal_max_position_adjustments_ = 0;
     }
@@ -1704,6 +1736,10 @@ private:
   bool terminal_phase_locked_ = false;
   // ★ 2026-12-03：临时 TF 断流的同航点重试（不改 tf_stale_stop_sec）
   int terminal_crab_retry_max_ = 1;
+  // ★ 2026-12-04：途中 NavigateToPose ABORTED 的同航点有限重试
+  //   （仅当非取消/非急停/非动作不确定，且链路已明确恢复）
+  int nav_abort_retry_max_ = 1;
+  double nav_abort_retry_wait_sec_ = 6.0;
   double terminal_tf_recover_sec_ = 6.0;
   double terminal_tf_fresh_sec_ = 0.5;
   // ★ 2026-12-02：导航过程中的近距接管（1 m 包络）
@@ -5742,11 +5778,64 @@ private:
     //   之后不可能再发第二个目标（旧的位置精修分支已删除）。
     terminal_phase_locked_ = false;
     const auto nav_start_time = now();
-    auto attempt = sendNavGoalAndWait(navigation_pose, waypoint_name,
-      waypoint_index, waypoint_total, nav_timeout_sec_, behavior_tree,
-      /*terminal_stop_at_xy=*/true,
-      /*terminal_target=*/&final_pose,
-      /*near_takeover_at_1m=*/true);
+    // ★ 2026-12-04：途中 ABORTED 的同航点有限重试（详见参数声明处说明）。
+    //   只重试「非取消 / 非急停 / 非动作不确定」的 ABORTED，且必须在
+    //   motion_guard 就绪 + 位姿链连续新鲜之后；不跳过航点、不放宽容差。
+    NavAttempt attempt;
+    int abort_retries = 0;
+    for (;;) {
+      attempt = sendNavGoalAndWait(navigation_pose, waypoint_name,
+        waypoint_index, waypoint_total, nav_timeout_sec_, behavior_tree,
+        /*terminal_stop_at_xy=*/true,
+        /*terminal_target=*/&final_pose,
+        /*near_takeover_at_1m=*/true);
+
+      const bool unattributed_abort =
+        waypoint_nav::isRetryableNavAbort({
+          static_cast<int8_t>(attempt.code), attempt.external_cancel,
+          attempt.action_uncertain, attempt.fault_stop, attempt.terminal_stop,
+          attempt.near_takeover});
+      if (!unattributed_abort ||
+        !waypoint_nav::navAbortRetryBudgetLeft(abort_retries, nav_abort_retry_max_))
+      {
+        break;
+      }
+      if (!motionGuardReady()) {
+        RCLCPP_WARN(get_logger(),
+          "航点 %zu/%zu (%s): ABORTED 但运动保护未就绪 ⇒ 不重试（%s）",
+          waypoint_index, waypoint_total, waypoint_name.c_str(),
+          motionGuardStatus().c_str());
+        break;
+      }
+      ++abort_retries;
+      RCLCPP_WARN(get_logger(),
+        "航点 %zu/%zu (%s): Nav2 ABORTED 且非取消/非急停/非动作不确定 ⇒ "
+        "判为临时链路断流，同航点重试 %d/%d（等恢复最长 %.1f s；"
+        "航点进度不前进、不跳过）",
+        waypoint_index, waypoint_total, waypoint_name.c_str(),
+        abort_retries, nav_abort_retry_max_, nav_abort_retry_wait_sec_);
+      if (!waitForFreshPose(nav_abort_retry_wait_sec_, terminal_tf_fresh_sec_,
+                            "ABORT重试"))
+      {
+        RCLCPP_ERROR(get_logger(),
+          "航点 %zu/%zu (%s): 链路未在 %.1f s 内恢复 ⇒ 不再重试，按失败终止",
+          waypoint_index, waypoint_total, waypoint_name.c_str(),
+          nav_abort_retry_wait_sec_);
+        break;
+      }
+      if (!motionGuardReady()) {
+        RCLCPP_ERROR(get_logger(),
+          "航点 %zu/%zu (%s): 链路虽恢复但运动保护未就绪 ⇒ 不重试（%s）",
+          waypoint_index, waypoint_total, waypoint_name.c_str(),
+          motionGuardStatus().c_str());
+        break;
+      }
+      publishStopFor(0.3);
+      RCLCPP_INFO(get_logger(),
+        "航点 %zu/%zu (%s): 链路已明确恢复，重新发送**同一航点**目标"
+        "（第 %d 次重试，剩余距离/路径由 Nav2 从当前位姿重新规划）",
+        waypoint_index, waypoint_total, waypoint_name.c_str(), abort_retries);
+    }
 
     if (attempt.fault_stop) {
       publishStopFor(0.3);

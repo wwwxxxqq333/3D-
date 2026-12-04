@@ -232,3 +232,69 @@ TEST(CrabRetry, GuardAndLocalizationFaultOverrideTolerance)
   EXPECT_FALSE(isCrabFinalToleranceException(
     fail(kCrabErrNoProgress, "定位跳变"), accepted));
 }
+
+// ============================================================
+// ★ 2026-12-04：途中（NavigateToPose）ABORTED 的同航点有限重试
+// ------------------------------------------------------------
+// 锁定：
+//   ① 只有 ABORTED 且非取消/非急停/非动作不确定才可重试；
+//   ② 取消（外部/末端/近距接管）与动作不确定一律不重试；
+//   ③ 已进入末端接管（terminal_stop / near_takeover）绝不重发导航目标；
+//   ④ 预算有界：0 / 负数 = 关闭，用尽即终止。
+// ============================================================
+
+namespace
+{
+
+NavAbortInput navAbort(int8_t code)
+{
+  NavAbortInput in;
+  in.result_code = code;
+  return in;
+}
+
+}  // namespace
+
+TEST(NavAbortRetry, OnlyAbortedIsRetryable)
+{
+  EXPECT_TRUE(isRetryableNavAbort(navAbort(kActionResultAborted)));
+  EXPECT_FALSE(isRetryableNavAbort(navAbort(kActionResultSucceeded)));
+  EXPECT_FALSE(isRetryableNavAbort(navAbort(kActionResultCanceled)));
+  EXPECT_FALSE(isRetryableNavAbort(navAbort(kActionResultUnknown)));
+}
+
+TEST(NavAbortRetry, CancelAndUncertainNeverRetry)
+{
+  auto external = navAbort(kActionResultAborted);
+  external.external_cancel = true;
+  EXPECT_FALSE(isRetryableNavAbort(external));
+
+  auto uncertain = navAbort(kActionResultAborted);
+  uncertain.action_uncertain = true;
+  EXPECT_FALSE(isRetryableNavAbort(uncertain));
+}
+
+TEST(NavAbortRetry, StopAndTerminalPhaseNeverRetry)
+{
+  auto fault = navAbort(kActionResultAborted);
+  fault.fault_stop = true;
+  EXPECT_FALSE(isRetryableNavAbort(fault));
+
+  auto terminal = navAbort(kActionResultAborted);
+  terminal.terminal_stop = true;
+  EXPECT_FALSE(isRetryableNavAbort(terminal));
+
+  auto near = navAbort(kActionResultAborted);
+  near.near_takeover = true;
+  EXPECT_FALSE(isRetryableNavAbort(near));
+}
+
+TEST(NavAbortRetry, BudgetIsBoundedAndZeroDisables)
+{
+  EXPECT_FALSE(navAbortRetryBudgetLeft(0, 0));
+  EXPECT_FALSE(navAbortRetryBudgetLeft(0, -1));
+  EXPECT_TRUE(navAbortRetryBudgetLeft(0, 1));
+  EXPECT_FALSE(navAbortRetryBudgetLeft(1, 1));
+  EXPECT_TRUE(navAbortRetryBudgetLeft(1, 2));
+  EXPECT_FALSE(navAbortRetryBudgetLeft(-1, 3));
+}

@@ -1,0 +1,1330 @@
+[2026-12-04 14:47:18] BLACKBOX 启动 pid=54441 域=42
+[2026-12-04 14:47:18] 累计系统启动 3250 s
+[14:47:18] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:47:18] MOTION_GUARD_STATUS 变化 → FAULT_LATCHED: 位姿质量：位姿质量(多帧扫描-地图不吻合（静止时窗口内位姿漂移 0.119 m）：先确认车没被搬动、地图没过期；确属位姿错误再跑 tools/relocalize_by_scan.py --apply)
+[14:47:18] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.04 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:18] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:18] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 55 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 46 ms ｜ /scan 延迟 32 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:18] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                               208 ms  帧数= 21878  src_age=  208 ms  data=   57 ms  ivl=   78 ms
+[14:47:18] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:18] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                         135 ms  帧数=155651  src_age=   102 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                      144 ms  帧数=156298  src_age=    89 ms
+[2026-12-04 14:47:19] HEALTH_ERROR 代价图订阅 三维障碍 → 没有实际 costmap 节点订阅三维障碍点云 (age=none)
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint       226 ms  帧数= 93530  src_age=   142 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 266 ms  帧数= 27834  src_age= -1792 ms
+[14:47:19] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:19] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 133 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[2026-12-04 14:47:19] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.06s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.02s) | 扫描 /scan=OK(0.10s) | 点云 原始 /rslidar_points=OK(0.00s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:19] CPU load=7.53/8.09/8.37 IPv4 Udp InErrors=105803 RcvbufErrors=105803 | (无目标进程)
+[2026-12-04 14:47:19] GRAPH rviz=ON nodes=39 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:19] INFO  nav_cloud_self_filter_node.cpp:243         帧=30000 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:47:19] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:19] INFO  manda_can_bridge.cpp:4647                  Battery: 49.7V -1.1A SOC=89% mode=2 estop=0
+[14:47:19] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:19] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 0.93 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:19] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:19] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 59 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 106 ms ｜ /scan 延迟 67 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:19] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                               731 ms  帧数= 21879  src_age= 1042 ms  data=  313 ms  ivl=  356 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          14 ms  帧数=155702  src_age=    15 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=156349  src_age=     7 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        23 ms  帧数= 93561  src_age=    35 ms
+[14:47:19] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  20 ms  帧数= 27845  src_age= -1958 ms
+[14:47:19] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:19] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 57 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:19] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:20] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:20] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:20] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:20] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:20] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:20] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:20] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                               718 ms  帧数= 21886  src_age= 1140 ms  data=  425 ms  ivl=    6 ms
+[14:47:20] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          14 ms  帧数=155752  src_age=    12 ms
+[14:47:20] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       11 ms  帧数=156399  src_age=     9 ms
+[14:47:20] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        29 ms  帧数= 93591  src_age=    32 ms
+[14:47:20] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  14 ms  帧数= 27855  src_age= -1960 ms
+[14:47:20] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:20] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 57 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:21] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:21] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:21] RX eth1 pps=2942  MSOP_rx_queue=0 B
+[14:47:21] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:21] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:21] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:21] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 15 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:21] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                18 ms  帧数= 21904  src_age=   43 ms  data=   29 ms  ivl=  121 ms
+[14:47:21] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          16 ms  帧数=155802  src_age=    13 ms
+[14:47:21] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       19 ms  帧数=156449  src_age=    14 ms
+[14:47:21] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        36 ms  帧数= 93621  src_age=    32 ms
+[14:47:21] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 136 ms  帧数= 27864  src_age= -1857 ms
+[14:47:21] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:21] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 57 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:22] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:22] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:22] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:22] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:22] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:22] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:22] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 14 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 16 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:22] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                29 ms  帧数= 21914  src_age=   40 ms  data=   15 ms  ivl=  104 ms
+[14:47:22] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=155852  src_age=    10 ms
+[14:47:22] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       19 ms  帧数=156499  src_age=    15 ms
+[14:47:22] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 93651  src_age=    30 ms
+[14:47:22] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  14 ms  帧数= 27875  src_age= -1960 ms
+[14:47:22] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:22] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 57 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:23] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=28900 out=28900 tf_fail=0 callback_gap_max=0.136s stamp_gap_max=0.105s input_age_max=50.4ms convert_max=11.8ms publish_max=17.8ms callback_max=24.8ms output_age_max=57.9ms
+[2026-12-04 14:47:23] WINDOW_10s 点云  in=28900 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.136 s | 入口龄期=50 ms 转换=11.8 ms 发布=17.8 ms 回呼=24.8 ms 出口龄期=58 ms
+[14:47:23] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:23] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:23] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:23] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:23] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:23] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                36 ms  帧数= 21924  src_age=   42 ms  data=    8 ms  ivl=   99 ms
+[14:47:23] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=155902  src_age=     9 ms
+[14:47:23] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       22 ms  帧数=156549  src_age=    19 ms
+[14:47:23] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 93681  src_age=    39 ms
+[14:47:23] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 27885  src_age= -1958 ms
+[14:47:23] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:23] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:23] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:24] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:24] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:24] INFO  manda_can_bridge.cpp:4647                  Battery: 49.7V -1.0A SOC=89% mode=2 estop=0
+[14:47:24] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:24] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.11s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.01s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:24] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:24] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:24] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:24] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 13 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:24] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 21934  src_age=   40 ms  data=    7 ms  ivl=  100 ms
+[14:47:24] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=155952  src_age=     6 ms
+[14:47:24] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=156599  src_age=    21 ms
+[14:47:24] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 93711  src_age=    41 ms
+[14:47:24] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  97 ms  帧数= 27894  src_age= -1860 ms
+[14:47:24] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:24] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:24] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:24] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:24] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:25] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:25] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:25] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:25] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:25] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:25] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                36 ms  帧数= 21944  src_age=   41 ms  data=    7 ms  ivl=  100 ms
+[14:47:25] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=156002  src_age=     5 ms
+[14:47:25] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        7 ms  帧数=156650  src_age=     5 ms
+[14:47:25] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 93741  src_age=    45 ms
+[14:47:25] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  97 ms  帧数= 27904  src_age= -1859 ms
+[14:47:25] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:25] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:25] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:26] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:26] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:26] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[14:47:26] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:26] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:26] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:26] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 12 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 12 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:26] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 21954  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:26] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          26 ms  帧数=156051  src_age=    24 ms
+[14:47:26] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=156700  src_age=     7 ms
+[14:47:26] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 93771  src_age=    44 ms
+[14:47:26] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 103 ms  帧数= 27914  src_age= -1860 ms
+[14:47:26] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:26] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:26] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:27] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:27] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:27] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:27] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:27] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:27] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:27] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:27] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 21964  src_age=   41 ms  data=    8 ms  ivl=  100 ms
+[14:47:27] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           4 ms  帧数=156102  src_age=     3 ms
+[14:47:27] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=156750  src_age=    11 ms
+[14:47:27] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 93801  src_age=    31 ms
+[14:47:27] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 27925  src_age= -1959 ms
+[14:47:27] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:27] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:27] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:28] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:28] RX eth1 pps=2440  MSOP_rx_queue=0 B
+[14:47:28] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:28] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:28] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:28] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:28] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 13 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 21 ms ｜ /scan 延迟 18 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:28] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                36 ms  帧数= 21974  src_age=   40 ms  data=    8 ms  ivl=   99 ms
+[14:47:28] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=156151  src_age=    20 ms
+[14:47:28] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       17 ms  帧数=156800  src_age=    13 ms
+[14:47:28] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 93831  src_age=    33 ms
+[14:47:28] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  32 ms  帧数= 27935  src_age= -1960 ms
+[14:47:28] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:28] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 28 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:28] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:29] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:29] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:29] INFO  nav_cloud_self_filter_node.cpp:243         帧=30100 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:47:29] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[2026-12-04 14:47:29] CPU load=7.59/8.09/8.37 IPv4 Udp +InErrors=8766 +RcvbufErrors=8766 | amcl(5124)=5% bt_navigator(8756)=9% cloud_to_scan_n(5115)=8% controller_serv(8748)=3% ekf_node(5103)=8% nav_cloud_self_(5117)=11% perception_heal(5119)=6% planner_server(8752)=2% pose_memory(5128)=19% rslidar_sdk_nod(5111)=17%
+[14:47:29] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:29] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:29] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:29] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 17 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 25 ms ｜ /scan 延迟 21 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:29] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                28 ms  帧数= 21984  src_age=   50 ms  data=   30 ms  ivl=   88 ms
+[14:47:29] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          36 ms  帧数=156201  src_age=    29 ms
+[14:47:29] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       37 ms  帧数=156850  src_age=    27 ms
+[14:47:29] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        52 ms  帧数= 93861  src_age=    47 ms
+[14:47:29] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  39 ms  帧数= 27945  src_age= -1950 ms
+[14:47:29] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:29] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:29] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:47:30] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.00s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.00s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.01s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:30] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:30] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:30] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:47:30] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:47:30] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:30] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:30] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:30] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 13 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:30] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 21994  src_age=   40 ms  data=    8 ms  ivl=   99 ms
+[14:47:30] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          20 ms  帧数=156251  src_age=    18 ms
+[14:47:30] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=156900  src_age=    19 ms
+[14:47:30] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 93891  src_age=    38 ms
+[14:47:30] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 27955  src_age= -1960 ms
+[14:47:30] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:30] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:31] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:31] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:31] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:31] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:31] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:31] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 14 ms ｜ /scan 延迟 13 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:31] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                36 ms  帧数= 22004  src_age=   41 ms  data=    8 ms  ivl=  100 ms
+[14:47:31] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          20 ms  帧数=156301  src_age=    18 ms
+[14:47:31] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        7 ms  帧数=156951  src_age=     4 ms
+[14:47:31] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        33 ms  帧数= 93921  src_age=    38 ms
+[14:47:31] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  32 ms  帧数= 27965  src_age= -1959 ms
+[14:47:31] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:31] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:32] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:32] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:32] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:32] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:32] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:32] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:32] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:32] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22014  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:32] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          16 ms  帧数=156351  src_age=    15 ms
+[14:47:32] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        8 ms  帧数=157001  src_age=     6 ms
+[14:47:32] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 93951  src_age=    35 ms
+[14:47:32] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 27975  src_age= -1960 ms
+[14:47:32] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:32] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:33] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29000 out=29000 tf_fail=0 callback_gap_max=0.125s stamp_gap_max=0.104s input_age_max=49.0ms convert_max=8.0ms publish_max=3.7ms callback_max=10.3ms output_age_max=55.2ms
+[2026-12-04 14:47:33] WINDOW_10s 点云  in=29000 tf_fail=0 | 组帧戳 gap=0.104 s 到达 gap=0.125 s | 入口龄期=49 ms 转换=8.0 ms 发布=3.7 ms 回呼=10.3 ms 出口龄期=55 ms
+[2026-12-04 14:47:33] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:33] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:33] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:33] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:33] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:33] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:33] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 12 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:33] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                26 ms  帧数= 22024  src_age=   41 ms  data=   17 ms  ivl=  109 ms
+[14:47:33] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          17 ms  帧数=156401  src_age=    15 ms
+[14:47:33] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       13 ms  帧数=157051  src_age=    10 ms
+[14:47:33] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 93981  src_age=    30 ms
+[14:47:33] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 27985  src_age= -1959 ms
+[14:47:33] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:33] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:34] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:34] INFO  manda_can_bridge.cpp:4647                  Battery: 49.7V -1.0A SOC=89% mode=2 estop=0
+[14:47:34] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:34] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:34] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:34] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:34] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:34] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                25 ms  帧数= 22034  src_age=   40 ms  data=   17 ms  ivl=  109 ms
+[14:47:34] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          15 ms  帧数=156451  src_age=    13 ms
+[14:47:34] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=157101  src_age=    12 ms
+[14:47:34] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94011  src_age=    33 ms
+[14:47:34] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  26 ms  帧数= 27995  src_age= -1960 ms
+[14:47:34] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 86.6%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:34] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:34] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:35] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:35] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:47:35] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:35] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[2026-12-04 14:47:35] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:35] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:35] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:35] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:35] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:35] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22044  src_age=   41 ms  data=    9 ms  ivl=  101 ms
+[14:47:35] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          14 ms  帧数=156501  src_age=    13 ms
+[14:47:35] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       18 ms  帧数=157151  src_age=    16 ms
+[14:47:35] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94041  src_age=    33 ms
+[14:47:35] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28005  src_age= -1959 ms
+[14:47:35] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:35] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:36] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:36] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:36] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:36] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:36] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:36] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 7 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 16 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:36] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22054  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:36] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=156551  src_age=    10 ms
+[14:47:36] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       20 ms  帧数=157201  src_age=    18 ms
+[14:47:36] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94071  src_age=    30 ms
+[14:47:36] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28015  src_age= -1960 ms
+[14:47:36] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:36] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:37] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:37] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:37] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:37] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:37] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:37] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:37] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:37] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                36 ms  帧数= 22064  src_age=   42 ms  data=    8 ms  ivl=   90 ms
+[14:47:37] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          12 ms  帧数=156601  src_age=    10 ms
+[14:47:37] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        5 ms  帧数=157252  src_age=     3 ms
+[14:47:37] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        27 ms  帧数= 94101  src_age=    30 ms
+[14:47:37] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  17 ms  帧数= 28025  src_age= -1958 ms
+[14:47:37] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:37] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[2026-12-04 14:47:38] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:38] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:38] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:38] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:38] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:38] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:38] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22074  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:38] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          10 ms  帧数=156651  src_age=     8 ms
+[14:47:38] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        6 ms  帧数=157302  src_age=     4 ms
+[14:47:38] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94131  src_age=    44 ms
+[14:47:38] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  96 ms  帧数= 28034  src_age= -1860 ms
+[14:47:38] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:38] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:38] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:38] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:39] INFO  nav_cloud_self_filter_node.cpp:243         帧=30200 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:47:39] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:39] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[2026-12-04 14:47:39] CPU load=7.87/8.13/8.38 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=6% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=16% rslidar_sdk_nod(5111)=15%
+[14:47:39] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:39] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:39] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:39] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                25 ms  帧数= 22084  src_age=   41 ms  data=   18 ms  ivl=  110 ms
+[14:47:39] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          10 ms  帧数=156701  src_age=     8 ms
+[14:47:39] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=157352  src_age=     8 ms
+[14:47:39] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94161  src_age=    48 ms
+[14:47:39] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  98 ms  帧数= 28044  src_age= -1859 ms
+[14:47:39] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:39] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 18 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:39] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:39] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:39] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:39] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:40] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:40] RX eth1 pps=3048  MSOP_rx_queue=2688 B
+[14:47:40] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:40] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:40] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 19 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:40] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22094  src_age=   40 ms  data=    8 ms  ivl=   96 ms
+[14:47:40] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           6 ms  帧数=156751  src_age=     5 ms
+[14:47:40] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=157402  src_age=    10 ms
+[14:47:40] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94191  src_age=    30 ms
+[14:47:40] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 28055  src_age= -1960 ms
+[14:47:40] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:40] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 18 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:40] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:40] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:40] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:47:41] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:41] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:41] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:41] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:41] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:41] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:41] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22104  src_age=   41 ms  data=    9 ms  ivl=  101 ms
+[14:47:41] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=156801  src_age=     5 ms
+[14:47:41] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       17 ms  帧数=157452  src_age=    14 ms
+[14:47:41] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94221  src_age=    34 ms
+[14:47:41] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28065  src_age= -1959 ms
+[14:47:41] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:41] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:41] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:41] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:42] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:42] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:42] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:42] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:42] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:42] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22114  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:42] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           3 ms  帧数=156851  src_age=     2 ms
+[14:47:42] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       19 ms  帧数=157502  src_age=    16 ms
+[14:47:42] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94251  src_age=    36 ms
+[14:47:42] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28075  src_age= -1960 ms
+[14:47:42] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:42] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 18 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:42] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:42] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:43] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29100 out=29100 tf_fail=0 callback_gap_max=0.114s stamp_gap_max=0.105s input_age_max=12.7ms convert_max=7.6ms publish_max=4.2ms callback_max=8.2ms output_age_max=17.1ms
+[2026-12-04 14:47:43] WINDOW_10s 点云  in=29100 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.114 s | 入口龄期=13 ms 转换=7.6 ms 发布=4.2 ms 回呼=8.2 ms 出口龄期=17 ms
+[2026-12-04 14:47:43] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:43] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:43] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:43] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:43] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 15 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 19 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:43] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22124  src_age=   40 ms  data=    8 ms  ivl=   90 ms
+[14:47:43] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=156900  src_age=    21 ms
+[14:47:43] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       22 ms  帧数=157552  src_age=    20 ms
+[14:47:43] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94281  src_age=    40 ms
+[14:47:43] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 128 ms  帧数= 28084  src_age= -1859 ms
+[14:47:43] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:43] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 17 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:43] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:43] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:44] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:44] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[14:47:44] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:44] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:44] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 21 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:44] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22134  src_age=   40 ms  data=    7 ms  ivl=   90 ms
+[14:47:44] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          21 ms  帧数=156950  src_age=    19 ms
+[14:47:44] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        5 ms  帧数=157603  src_age=     2 ms
+[14:47:44] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94311  src_age=    39 ms
+[14:47:44] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28095  src_age= -1960 ms
+[14:47:44] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:44] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 17 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:44] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:45] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:45] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:45] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:45] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:47:45] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:45] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:45] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 16 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 23 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:45] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22144  src_age=   41 ms  data=    8 ms  ivl=   94 ms
+[14:47:45] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          20 ms  帧数=157000  src_age=    18 ms
+[14:47:45] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=157653  src_age=     6 ms
+[14:47:45] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        34 ms  帧数= 94341  src_age=    38 ms
+[14:47:45] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  33 ms  帧数= 28105  src_age= -1959 ms
+[14:47:45] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:47:45] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 17 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:45] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:46] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:46] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:46] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.02s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:46] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:46] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:46] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:46] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 17 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:46] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22154  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:47:46] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          18 ms  帧数=157050  src_age=    16 ms
+[14:47:46] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=157703  src_age=     9 ms
+[14:47:46] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94371  src_age=    36 ms
+[14:47:46] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28115  src_age= -1960 ms
+[14:47:46] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:47:46] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 17 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:46] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:47] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:47] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:47] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:47] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:47] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:47] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:47] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22164  src_age=   41 ms  data=    8 ms  ivl=   99 ms
+[14:47:47] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          18 ms  帧数=157100  src_age=    16 ms
+[14:47:47] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=157753  src_age=    13 ms
+[14:47:47] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94401  src_age=    33 ms
+[14:47:47] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  32 ms  帧数= 28125  src_age= -1959 ms
+[14:47:47] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:47] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:47] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:48] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:48] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:48] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:48] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:48] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:48] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:48] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22174  src_age=   40 ms  data=    7 ms  ivl=   99 ms
+[14:47:48] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          15 ms  帧数=157150  src_age=    13 ms
+[14:47:48] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       17 ms  帧数=157803  src_age=    15 ms
+[14:47:48] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94431  src_age=    33 ms
+[14:47:48] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28135  src_age= -1960 ms
+[14:47:48] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:48] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:49] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:49] INFO  nav_cloud_self_filter_node.cpp:243         帧=30300 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:47:49] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:49] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:49] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[2026-12-04 14:47:49] CPU load=7.73/8.10/8.37 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=6% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=9% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=16% rslidar_sdk_nod(5111)=15%
+[14:47:49] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:49] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:49] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:49] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22184  src_age=   41 ms  data=    8 ms  ivl=  100 ms
+[14:47:49] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          15 ms  帧数=157200  src_age=    13 ms
+[14:47:49] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       22 ms  帧数=157853  src_age=    19 ms
+[14:47:49] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        34 ms  帧数= 94461  src_age=    33 ms
+[14:47:49] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  33 ms  帧数= 28145  src_age= -1959 ms
+[14:47:49] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:49] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:50] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:50] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:50] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:50] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:50] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:47:50] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:50] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:50] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 12 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 14 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:50] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                30 ms  帧数= 22194  src_age=   40 ms  data=   12 ms  ivl=  104 ms
+[14:47:50] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=157250  src_age=    11 ms
+[14:47:50] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        4 ms  帧数=157904  src_age=     2 ms
+[14:47:50] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94491  src_age=    31 ms
+[14:47:50] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28155  src_age= -1960 ms
+[14:47:50] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.8%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:50] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:51] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:51] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:51] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:51] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:51] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:51] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 15 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 19 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:51] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22204  src_age=   41 ms  data=    8 ms  ivl=  100 ms
+[14:47:51] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=157300  src_age=    11 ms
+[14:47:51] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        8 ms  帧数=157954  src_age=     6 ms
+[14:47:51] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94521  src_age=    31 ms
+[14:47:51] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28165  src_age= -1959 ms
+[14:47:51] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:51] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:52] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:52] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:52] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:52] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:52] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:52] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:52] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:52] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:52] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 11 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:52] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22214  src_age=   40 ms  data=    8 ms  ivl=   99 ms
+[14:47:52] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=157350  src_age=     9 ms
+[14:47:52] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=158004  src_age=     8 ms
+[14:47:52] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        29 ms  帧数= 94551  src_age=    29 ms
+[14:47:52] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  28 ms  帧数= 28175  src_age= -1960 ms
+[14:47:52] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:52] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:53] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29200 out=29200 tf_fail=0 callback_gap_max=0.124s stamp_gap_max=0.105s input_age_max=26.5ms convert_max=8.1ms publish_max=1.7ms callback_max=8.3ms output_age_max=30.7ms
+[2026-12-04 14:47:53] WINDOW_10s 点云  in=29200 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.124 s | 入口龄期=26 ms 转换=8.1 ms 发布=1.7 ms 回呼=8.3 ms 出口龄期=31 ms
+[14:47:53] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:53] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:53] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:53] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:53] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:53] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:53] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:53] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22224  src_age=   41 ms  data=    8 ms  ivl=  101 ms
+[14:47:53] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=157400  src_age=     9 ms
+[14:47:53] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=158054  src_age=    12 ms
+[14:47:53] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94581  src_age=    32 ms
+[14:47:53] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28185  src_age= -1959 ms
+[14:47:53] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:53] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:54] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:54] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[14:47:54] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:54] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:54] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:54] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:54] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 17 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:54] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22234  src_age=   40 ms  data=   10 ms  ivl=   98 ms
+[14:47:54] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           9 ms  帧数=157450  src_age=     7 ms
+[14:47:54] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=158104  src_age=    14 ms
+[14:47:54] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94611  src_age=    34 ms
+[14:47:54] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  14 ms  帧数= 28195  src_age= -1960 ms
+[14:47:54] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:54] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:55] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:55] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:47:55] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:55] RX eth1 pps=3048  MSOP_rx_queue=10752 B
+[14:47:55] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:55] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:55] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:55] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:55] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22244  src_age=   41 ms  data=    8 ms  ivl=   98 ms
+[14:47:55] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           9 ms  帧数=157500  src_age=     7 ms
+[14:47:55] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       21 ms  帧数=158154  src_age=    18 ms
+[14:47:55] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        26 ms  帧数= 94641  src_age=    38 ms
+[14:47:55] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  16 ms  帧数= 28205  src_age= -1959 ms
+[14:47:55] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:55] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:56] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:56] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:56] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:56] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:56] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:56] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 14 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:56] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22254  src_age=   39 ms  data=    9 ms  ivl=  102 ms
+[14:47:56] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           6 ms  帧数=157550  src_age=     5 ms
+[14:47:56] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       22 ms  帧数=158204  src_age=    20 ms
+[14:47:56] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94671  src_age=    40 ms
+[14:47:56] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 130 ms  帧数= 28214  src_age= -1861 ms
+[14:47:56] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:56] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:56] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:57] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:57] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.00s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.01s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:47:57] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:47:57] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:47:57] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:57] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:57] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:57] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 15 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:57] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22264  src_age=   41 ms  data=   10 ms  ivl=   72 ms
+[14:47:57] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=157600  src_age=     5 ms
+[14:47:57] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        6 ms  帧数=158255  src_age=     4 ms
+[14:47:57] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94701  src_age=    44 ms
+[14:47:57] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  98 ms  帧数= 28224  src_age= -1859 ms
+[14:47:57] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:57] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:57] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:57] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:58] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:47:58] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:47:58] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:58] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:58] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:58] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:58] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22274  src_age=   39 ms  data=    8 ms  ivl=   98 ms
+[14:47:58] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           5 ms  帧数=157650  src_age=     3 ms
+[14:47:58] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        8 ms  帧数=158305  src_age=     6 ms
+[14:47:58] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94731  src_age=    43 ms
+[14:47:58] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  96 ms  帧数= 28234  src_age= -1861 ms
+[14:47:58] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:58] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:58] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:58] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:47:59] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:59] INFO  nav_cloud_self_filter_node.cpp:243         帧=30400 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:47:59] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[14:47:59] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:47:59] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:47:59] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:47:59] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 19 ms ｜ /scan 延迟 18 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:47:59] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                29 ms  帧数= 22284  src_age=   40 ms  data=   13 ms  ivl=   95 ms
+[14:47:59] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           4 ms  帧数=157700  src_age=     3 ms
+[14:47:59] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=158355  src_age=    10 ms
+[14:47:59] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94761  src_age=    30 ms
+[14:47:59] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  33 ms  帧数= 28245  src_age= -1960 ms
+[14:47:59] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:47:59] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:47:59] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:47:59] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:48:00] CPU load=7.22/7.98/8.32 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=7% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=17% rslidar_sdk_nod(5111)=15%
+[14:48:00] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:00] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:48:00] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:48:00] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:00] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:00] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:00] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:00] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22294  src_age=   40 ms  data=    7 ms  ivl=  100 ms
+[14:48:00] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           4 ms  帧数=157750  src_age=     2 ms
+[14:48:00] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=158405  src_age=    12 ms
+[14:48:00] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94791  src_age=    32 ms
+[14:48:00] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28255  src_age= -1960 ms
+[14:48:00] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:00] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 15 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:00] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:00] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:01] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:01] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:01] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:01] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:01] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 19 ms ｜ /scan 延迟 14 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:01] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22304  src_age=   41 ms  data=    8 ms  ivl=   99 ms
+[14:48:01] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=157799  src_age=    21 ms
+[14:48:01] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       18 ms  帧数=158455  src_age=    16 ms
+[14:48:01] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94821  src_age=    36 ms
+[14:48:01] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28265  src_age= -1959 ms
+[14:48:01] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:01] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 12 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:01] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:02] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:02] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[2026-12-04 14:48:02] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.00s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:02] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:02] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:02] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:02] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:02] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:02] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22314  src_age=   39 ms  data=    9 ms  ivl=  101 ms
+[14:48:02] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          22 ms  帧数=157849  src_age=    19 ms
+[14:48:02] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       21 ms  帧数=158505  src_age=    18 ms
+[14:48:02] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94851  src_age=    37 ms
+[14:48:02] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  32 ms  帧数= 28275  src_age= -1961 ms
+[14:48:02] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:02] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 12 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:02] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:03] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29300 out=29300 tf_fail=0 callback_gap_max=0.123s stamp_gap_max=0.104s input_age_max=24.2ms convert_max=9.8ms publish_max=3.5ms callback_max=13.3ms output_age_max=37.2ms
+[2026-12-04 14:48:03] WINDOW_10s 点云  in=29300 tf_fail=0 | 组帧戳 gap=0.104 s 到达 gap=0.123 s | 入口龄期=24 ms 转换=9.8 ms 发布=3.5 ms 回呼=13.3 ms 出口龄期=37 ms
+[2026-12-04 14:48:03] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:48:03] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:03] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:03] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:03] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:03] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 14 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:03] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22324  src_age=   40 ms  data=    9 ms  ivl=  101 ms
+[14:48:03] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          20 ms  帧数=157899  src_age=    18 ms
+[14:48:03] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       24 ms  帧数=158555  src_age=    22 ms
+[14:48:03] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94881  src_age=    40 ms
+[14:48:03] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28285  src_age= -1960 ms
+[14:48:03] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:03] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 11 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:04] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:04] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:04] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[14:48:04] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:04] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:04] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:04] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:04] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22334  src_age=   39 ms  data=    8 ms  ivl=  100 ms
+[14:48:04] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          19 ms  帧数=157949  src_age=    17 ms
+[14:48:04] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        6 ms  帧数=158606  src_age=     4 ms
+[14:48:04] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 94911  src_age=    37 ms
+[14:48:04] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28295  src_age= -1961 ms
+[14:48:04] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:04] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 11 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:05] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:05] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:05] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:48:05] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:48:05] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:05] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:05] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:05] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 16 ms ｜ /scan 延迟 12 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:05] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22344  src_age=   40 ms  data=    7 ms  ivl=  100 ms
+[14:48:05] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          18 ms  帧数=157999  src_age=    16 ms
+[14:48:05] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=158656  src_age=     8 ms
+[14:48:05] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 94941  src_age=    36 ms
+[14:48:05] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28305  src_age= -1960 ms
+[14:48:05] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:05] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 10 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:05] ERROR localization_watchdog:2030                 [lifecycle] request PAUSE via /lifecycle_manager_navigation/manage_nodes (single lifecycle owner)
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mPausing managed nodes...[0m[0m
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating velocity_smoother[0m[0m
+[14:48:05] ERROR localization_watchdog:2227                 [锁存] 复核第 509 次：重新请求 lifecycle PAUSE；取消 2 组目标（故障未确认，禁止动车；恢复请重新 manda nav start）
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating waypoint_follower[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating bt_navigator[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating behavior_server[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating planner_server[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating smoother_server[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mDeactivating controller_server[0m[0m
+[14:48:05] ERROR lifecycle_node_interface_impl.hpp:425      Unable to start transition 4 from current state inactive: Transition is not registered., at ./src/rcl_lifecycle.c:355
+[14:48:05] INFO  lifecycle_manager.cpp:504                  [34m[1mManaged nodes have been paused[0m[0m
+[14:48:06] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:06] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:06] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:06] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:06] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:06] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 12 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:06] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22354  src_age=   39 ms  data=    9 ms  ivl=  101 ms
+[14:48:06] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          16 ms  帧数=158049  src_age=    14 ms
+[14:48:06] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=158706  src_age=    10 ms
+[14:48:06] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 94971  src_age=    30 ms
+[14:48:06] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 28315  src_age= -1961 ms
+[14:48:06] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:06] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 10 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:07] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:07] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:07] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[2026-12-04 14:48:07] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[14:48:07] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:07] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:07] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:07] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:07] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                25 ms  帧数= 22364  src_age=   41 ms  data=   17 ms  ivl=  107 ms
+[14:48:07] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          15 ms  帧数=158099  src_age=    14 ms
+[14:48:07] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=158756  src_age=    14 ms
+[14:48:07] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95001  src_age=    34 ms
+[14:48:07] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  26 ms  帧数= 28325  src_age= -1959 ms
+[14:48:07] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:07] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[2026-12-04 14:48:08] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:08] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:08] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:08] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:08] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:08] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:08] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:08] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 17 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:08] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                14 ms  帧数= 22374  src_age=   39 ms  data=   27 ms  ivl=  116 ms
+[14:48:08] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          12 ms  帧数=158149  src_age=    11 ms
+[14:48:08] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       18 ms  帧数=158806  src_age=    16 ms
+[14:48:08] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95031  src_age=    31 ms
+[14:48:08] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  15 ms  帧数= 28335  src_age= -1961 ms
+[14:48:08] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:08] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 99 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:09] INFO  nav_cloud_self_filter_node.cpp:243         帧=30500 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:48:09] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:09] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:09] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[14:48:09] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:09] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:09] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 22 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:09] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22384  src_age=   41 ms  data=   11 ms  ivl=  104 ms
+[14:48:09] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=158199  src_age=    11 ms
+[14:48:09] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=158856  src_age=    21 ms
+[14:48:09] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 95061  src_age=    31 ms
+[14:48:09] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28345  src_age= -1959 ms
+[14:48:09] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:09] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:09] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:10] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:48:10] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:10] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:10] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:48:10] CPU load=7.09/7.93/8.30 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=6% cloud_to_scan_n(5115)=7% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=17% rslidar_sdk_nod(5111)=16%
+[14:48:10] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:10] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:10] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:10] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22394  src_age=   39 ms  data=    8 ms  ivl=  100 ms
+[14:48:10] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=158249  src_age=     9 ms
+[14:48:10] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        5 ms  帧数=158907  src_age=     3 ms
+[14:48:10] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95091  src_age=    29 ms
+[14:48:10] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28355  src_age= -1961 ms
+[14:48:10] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 84.9%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:10] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:10] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:11] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:11] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:11] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:11] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:11] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:11] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                24 ms  帧数= 22404  src_age=   40 ms  data=   19 ms  ivl=  111 ms
+[14:48:11] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          10 ms  帧数=158299  src_age=     8 ms
+[14:48:11] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        8 ms  帧数=158957  src_age=     7 ms
+[14:48:11] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        27 ms  帧数= 95121  src_age=    47 ms
+[14:48:11] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  99 ms  帧数= 28364  src_age= -1860 ms
+[14:48:11] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:11] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:11] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:12] RX eth1 pps=2441  MSOP_rx_queue=10752 B
+[14:48:12] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:12] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:12] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:12] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:12] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:12] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 25 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 35 ms ｜ /scan 延迟 30 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:12] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                35 ms  帧数= 22414  src_age=   40 ms  data=   18 ms  ivl=   96 ms
+[14:48:12] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          21 ms  帧数=158349  src_age=     7 ms
+[14:48:12] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       39 ms  帧数=159007  src_age=     9 ms
+[14:48:12] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        59 ms  帧数= 95151  src_age=    47 ms
+[14:48:12] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 128 ms  帧数= 28374  src_age= -1860 ms
+[14:48:12] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:12] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:12] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:12] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:13] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29400 out=29400 tf_fail=0 callback_gap_max=0.121s stamp_gap_max=0.105s input_age_max=39.1ms convert_max=10.3ms publish_max=5.2ms callback_max=13.2ms output_age_max=52.3ms
+[2026-12-04 14:48:13] WINDOW_10s 点云  in=29400 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.121 s | 入口龄期=39 ms 转换=10.3 ms 发布=5.2 ms 回呼=13.2 ms 出口龄期=52 ms
+[2026-12-04 14:48:13] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.09s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.09s) | 点云 原始 /rslidar_points=OK(0.11s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:13] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:13] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:13] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:13] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:13] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:13] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 31 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 41 ms ｜ /scan 延迟 31 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:13] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                38 ms  帧数= 22424  src_age=   43 ms  data=   17 ms  ivl=   91 ms
+[14:48:13] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=158399  src_age=     9 ms
+[14:48:13] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       33 ms  帧数=159057  src_age=    16 ms
+[14:48:13] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        50 ms  帧数= 95181  src_age=    49 ms
+[14:48:13] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 142 ms  帧数= 28384  src_age= -1857 ms
+[14:48:13] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:13] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:13] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:13] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:14] RX eth1 pps=2440  MSOP_rx_queue=0 B
+[14:48:14] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:14] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:14] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[14:48:14] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:14] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:14] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 19 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 62 ms ｜ /scan 延迟 48 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:14] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                28 ms  帧数= 22434  src_age=   39 ms  data=   19 ms  ivl=   73 ms
+[14:48:14] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          12 ms  帧数=158449  src_age=     3 ms
+[14:48:14] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       26 ms  帧数=159107  src_age=    14 ms
+[14:48:14] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        39 ms  帧数= 95211  src_age=    34 ms
+[14:48:14] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  36 ms  帧数= 28395  src_age= -1961 ms
+[14:48:14] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:14] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:14] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:14] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:15] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:15] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:48:15] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:15] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:15] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:15] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 51 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 69 ms ｜ /scan 延迟 63 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:15] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                21 ms  帧数= 22444  src_age=   44 ms  data=   34 ms  ivl=   88 ms
+[14:48:15] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          19 ms  帧数=158499  src_age=     7 ms
+[14:48:15] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       38 ms  帧数=159157  src_age=    22 ms
+[14:48:15] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        55 ms  帧数= 95241  src_age=    42 ms
+[14:48:15] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  36 ms  帧数= 28405  src_age= -1956 ms
+[14:48:15] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:15] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:15] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:16] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[14:48:16] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:16] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:16] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:16] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:16] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 21 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:16] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                19 ms  帧数= 22454  src_age=   39 ms  data=   29 ms  ivl=  110 ms
+[14:48:16] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          31 ms  帧数=158548  src_age=    20 ms
+[14:48:16] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       36 ms  帧数=159207  src_age=    21 ms
+[14:48:16] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        45 ms  帧数= 95271  src_age=    40 ms
+[14:48:16] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 113 ms  帧数= 28414  src_age= -1861 ms
+[14:48:16] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:16] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:16] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:17] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:17] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:17] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:17] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:17] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:17] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 17 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 29 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:17] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                               124 ms  帧数= 22463  src_age=  148 ms  data=   26 ms  ivl=  106 ms
+[14:48:17] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          29 ms  帧数=158598  src_age=    27 ms
+[14:48:17] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=159258  src_age=    13 ms
+[14:48:17] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        39 ms  帧数= 95301  src_age=    47 ms
+[14:48:17] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 108 ms  帧数= 28424  src_age= -1852 ms
+[14:48:17] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:17] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:17] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:17] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:18] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:18] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.09s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.02s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:18] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[2026-12-04 14:48:18] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:18] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:18] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:18] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:18] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 8 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 35 ms ｜ /scan 延迟 13 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:18] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                               111 ms  帧数= 22473  src_age=  139 ms  data=   30 ms  ivl=   99 ms
+[14:48:18] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          18 ms  帧数=158648  src_age=    16 ms
+[14:48:18] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=159308  src_age=     7 ms
+[14:48:18] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 95331  src_age=    36 ms
+[14:48:18] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 114 ms  帧数= 28434  src_age= -1861 ms
+[14:48:18] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:18] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:18] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:18] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:19] INFO  nav_cloud_self_filter_node.cpp:243         帧=30600 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:48:19] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:19] INFO  manda_can_bridge.cpp:4647                  Battery: 49.7V -1.1A SOC=89% mode=2 estop=0
+[14:48:19] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:19] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:19] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 19 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:19] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22484  src_age=   41 ms  data=   10 ms  ivl=   93 ms
+[14:48:19] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          19 ms  帧数=158698  src_age=    17 ms
+[14:48:19] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=159358  src_age=    12 ms
+[14:48:19] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        33 ms  帧数= 95361  src_age=    32 ms
+[14:48:19] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  33 ms  帧数= 28445  src_age= -1959 ms
+[14:48:19] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:19] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:19] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:20] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:20] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:48:20] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:20] CPU load=7.46/7.98/8.32 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=6% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=18% rslidar_sdk_nod(5111)=16%
+[2026-12-04 14:48:20] RX eth1 pps=2464  MSOP_rx_queue=0 B
+[14:48:20] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:20] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:20] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 19 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:20] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                11 ms  帧数= 22494  src_age=   39 ms  data=   30 ms  ivl=  118 ms
+[14:48:20] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=158748  src_age=    14 ms
+[14:48:20] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=159408  src_age=    13 ms
+[14:48:20] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        27 ms  帧数= 95391  src_age=    33 ms
+[14:48:20] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  15 ms  帧数= 28455  src_age= -1961 ms
+[14:48:20] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:20] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:20] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:21] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:21] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:21] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:21] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:21] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 16 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:21] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22504  src_age=   41 ms  data=   14 ms  ivl=   81 ms
+[14:48:21] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=158798  src_age=    15 ms
+[14:48:21] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       28 ms  帧数=159458  src_age=    18 ms
+[14:48:21] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        39 ms  帧数= 95421  src_age=    35 ms
+[14:48:21] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  40 ms  帧数= 28465  src_age= -1959 ms
+[14:48:21] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:21] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:22] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:22] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:22] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:22] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:22] RX eth1 pps=2418  MSOP_rx_queue=0 B
+[14:48:22] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:22] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:22] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 23 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:22] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22514  src_age=   39 ms  data=    9 ms  ivl=  101 ms
+[14:48:22] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=158848  src_age=    10 ms
+[14:48:22] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=159508  src_age=    19 ms
+[14:48:22] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95451  src_age=    30 ms
+[14:48:22] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28475  src_age= -1961 ms
+[14:48:22] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:22] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:23] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29500 out=29500 tf_fail=0 callback_gap_max=0.141s stamp_gap_max=0.105s input_age_max=46.3ms convert_max=20.0ms publish_max=13.2ms callback_max=22.6ms output_age_max=64.7ms
+[2026-12-04 14:48:23] WINDOW_10s 点云  in=29500 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.141 s | 入口龄期=46 ms 转换=20.0 ms 发布=13.2 ms 回呼=22.6 ms 出口龄期=65 ms
+[14:48:23] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:23] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:23] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:23] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:23] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:23] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 7 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 15 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:23] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22524  src_age=   40 ms  data=    8 ms  ivl=   99 ms
+[14:48:23] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          12 ms  帧数=158898  src_age=    10 ms
+[14:48:23] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        5 ms  帧数=159559  src_age=     3 ms
+[14:48:23] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95481  src_age=    30 ms
+[14:48:23] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28485  src_age= -1960 ms
+[14:48:23] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:23] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:24] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:24] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.03s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.01s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:24] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:24] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:24] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:24] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[14:48:24] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:24] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:24] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:24] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                23 ms  帧数= 22534  src_age=   39 ms  data=   18 ms  ivl=  111 ms
+[14:48:24] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          10 ms  帧数=158948  src_age=     8 ms
+[14:48:24] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        7 ms  帧数=159609  src_age=     5 ms
+[14:48:24] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95511  src_age=    45 ms
+[14:48:24] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  97 ms  帧数= 28494  src_age= -1861 ms
+[14:48:24] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:24] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:24] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:25] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:25] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:48:25] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:25] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:48:25] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:25] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:25] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:25] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:25] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22544  src_age=   40 ms  data=   10 ms  ivl=   79 ms
+[14:48:25] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           8 ms  帧数=158998  src_age=     8 ms
+[14:48:25] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=159659  src_age=    10 ms
+[14:48:25] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        33 ms  帧数= 95541  src_age=    48 ms
+[14:48:25] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                 102 ms  帧数= 28504  src_age= -1860 ms
+[14:48:25] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:25] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:25] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:26] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:26] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:26] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:26] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:26] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:26] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 15 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 19 ms ｜ /scan 延迟 15 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:26] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                31 ms  帧数= 22554  src_age=   39 ms  data=   10 ms  ivl=   98 ms
+[14:48:26] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=159048  src_age=     5 ms
+[14:48:26] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=159709  src_age=    12 ms
+[14:48:26] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95571  src_age=    32 ms
+[14:48:26] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 28515  src_age= -1961 ms
+[14:48:26] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:26] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:26] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:27] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:27] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:27] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:27] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:27] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:48:27] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:27] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:27] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 23 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:27] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22564  src_age=   40 ms  data=    8 ms  ivl=   86 ms
+[14:48:27] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=159098  src_age=     5 ms
+[14:48:27] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       18 ms  帧数=159759  src_age=    16 ms
+[14:48:27] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 95601  src_age=    36 ms
+[14:48:27] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28525  src_age= -1960 ms
+[14:48:27] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:27] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:28] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:28] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:28] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:28] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:28] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:28] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:28] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                30 ms  帧数= 22574  src_age=   39 ms  data=   10 ms  ivl=   83 ms
+[14:48:28] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           4 ms  帧数=159148  src_age=     2 ms
+[14:48:28] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       20 ms  帧数=159809  src_age=    18 ms
+[14:48:28] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95631  src_age=    38 ms
+[14:48:28] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 28535  src_age= -1961 ms
+[14:48:28] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:28] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[2026-12-04 14:48:29] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.00s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.00s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:29] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:29] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:29] INFO  nav_cloud_self_filter_node.cpp:243         帧=30700 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:48:29] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:29] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[14:48:29] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:29] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:29] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:29] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:29] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22584  src_age=   40 ms  data=   10 ms  ivl=  102 ms
+[14:48:29] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           4 ms  帧数=159198  src_age=     3 ms
+[14:48:29] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=159859  src_age=    22 ms
+[14:48:29] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 95661  src_age=    42 ms
+[14:48:29] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  98 ms  帧数= 28544  src_age= -1860 ms
+[14:48:29] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:29] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[2026-12-04 14:48:30] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:48:30] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:30] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:30] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:48:30] CPU load=7.25/7.91/8.29 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=6% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=17% rslidar_sdk_nod(5111)=15%
+[14:48:30] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:30] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:30] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:30] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 16 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 24 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:30] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22594  src_age=   39 ms  data=    8 ms  ivl=   98 ms
+[14:48:30] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=159247  src_age=    21 ms
+[14:48:30] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        7 ms  帧数=159910  src_age=     4 ms
+[14:48:30] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95691  src_age=    41 ms
+[14:48:30] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  97 ms  帧数= 28554  src_age= -1861 ms
+[14:48:30] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:30] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:31] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:31] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:31] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:31] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:31] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:31] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 15 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 23 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:31] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                25 ms  帧数= 22604  src_age=   40 ms  data=   17 ms  ivl=  104 ms
+[14:48:31] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=159297  src_age=    21 ms
+[14:48:31] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       12 ms  帧数=159960  src_age=     9 ms
+[14:48:31] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        33 ms  帧数= 95721  src_age=    41 ms
+[14:48:31] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  99 ms  帧数= 28564  src_age= -1860 ms
+[14:48:31] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:31] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:31] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:32] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:32] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[2026-12-04 14:48:32] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:48:32] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:32] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:32] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:32] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:32] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 16 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 23 ms ｜ /scan 延迟 20 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:32] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                 7 ms  帧数= 22614  src_age=   39 ms  data=   38 ms  ivl=  109 ms
+[14:48:32] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          24 ms  帧数=159347  src_age=    18 ms
+[14:48:32] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       20 ms  帧数=160010  src_age=    11 ms
+[14:48:32] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        40 ms  帧数= 95751  src_age=    30 ms
+[14:48:32] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  96 ms  帧数= 28574  src_age= -1861 ms
+[14:48:32] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:32] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:32] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:33] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29600 out=29600 tf_fail=0 callback_gap_max=0.131s stamp_gap_max=0.105s input_age_max=35.1ms convert_max=12.0ms publish_max=5.6ms callback_max=13.4ms output_age_max=41.6ms
+[2026-12-04 14:48:33] WINDOW_10s 点云  in=29600 tf_fail=0 | 组帧戳 gap=0.105 s 到达 gap=0.131 s | 入口龄期=35 ms 转换=12.0 ms 发布=5.6 ms 回呼=13.4 ms 出口龄期=42 ms
+[14:48:33] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:33] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:33] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:33] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:33] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:33] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 7 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 14 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:33] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22624  src_age=   40 ms  data=    8 ms  ivl=  100 ms
+[14:48:33] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          18 ms  帧数=159397  src_age=    16 ms
+[14:48:33] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       17 ms  帧数=160060  src_age=    14 ms
+[14:48:33] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 95781  src_age=    34 ms
+[14:48:33] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  14 ms  帧数= 28585  src_age= -1960 ms
+[14:48:33] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:33] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:34] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:34] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[2026-12-04 14:48:34] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.02s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:34] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[2026-12-04 14:48:34] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:34] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:34] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:34] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:34] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:34] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 6 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 14 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:34] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22634  src_age=   39 ms  data=    8 ms  ivl=  100 ms
+[14:48:34] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          16 ms  帧数=159447  src_age=    14 ms
+[14:48:34] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       18 ms  帧数=160110  src_age=    16 ms
+[14:48:34] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        21 ms  帧数= 95811  src_age=    34 ms
+[14:48:34] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  12 ms  帧数= 28595  src_age= -1961 ms
+[14:48:34] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 1%]
+[14:48:34] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:35] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:35] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[14:48:35] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:35] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:35] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:35] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 7 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:35] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                28 ms  帧数= 22644  src_age=   40 ms  data=   14 ms  ivl=  105 ms
+[14:48:35] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          15 ms  帧数=159497  src_age=    13 ms
+[14:48:35] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       23 ms  帧数=160160  src_age=    20 ms
+[14:48:35] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 95841  src_age=    33 ms
+[14:48:35] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28605  src_age= -1960 ms
+[14:48:35] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:35] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:35] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:36] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:36] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:36] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:36] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:36] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 13 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:36] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22654  src_age=   39 ms  data=    7 ms  ivl=  100 ms
+[14:48:36] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=159547  src_age=    12 ms
+[14:48:36] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        5 ms  帧数=160211  src_age=     2 ms
+[14:48:36] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95871  src_age=    32 ms
+[14:48:36] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  30 ms  帧数= 28615  src_age= -1961 ms
+[14:48:36] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:36] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 9 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:36] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:48:37] RX eth1 pps=3054  MSOP_rx_queue=0 B
+[14:48:37] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:37] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:37] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:37] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:37] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:37] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 15 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:37] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22664  src_age=   40 ms  data=    7 ms  ivl=  100 ms
+[14:48:37] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          13 ms  帧数=159597  src_age=    11 ms
+[14:48:37] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        9 ms  帧数=160261  src_age=     6 ms
+[14:48:37] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95901  src_age=    32 ms
+[14:48:37] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28625  src_age= -1960 ms
+[14:48:37] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:37] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:37] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:38] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:38] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:38] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:38] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:38] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                33 ms  帧数= 22674  src_age=   39 ms  data=    8 ms  ivl=   98 ms
+[14:48:38] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          11 ms  帧数=159647  src_age=     9 ms
+[14:48:38] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       10 ms  帧数=160311  src_age=     8 ms
+[14:48:38] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        29 ms  帧数= 95931  src_age=    29 ms
+[14:48:38] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  29 ms  帧数= 28635  src_age= -1961 ms
+[14:48:38] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.0%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:38] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:38] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:39] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:39] INFO  nav_cloud_self_filter_node.cpp:243         帧=30800 本帧 86304->86304（剔除 0 自车点）累计剔除 24
+[14:48:39] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:39] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.0A SOC=89% mode=2 estop=0
+[2026-12-04 14:48:39] RX eth1 pps=3048  MSOP_rx_queue=0 B
+[14:48:39] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:39] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:39] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 15 ms ｜ /scan 延迟 9 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:39] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22684  src_age=   39 ms  data=    8 ms  ivl=  100 ms
+[14:48:39] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          10 ms  帧数=159697  src_age=     8 ms
+[14:48:39] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       14 ms  帧数=160361  src_age=    12 ms
+[14:48:39] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95961  src_age=    32 ms
+[14:48:39] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  31 ms  帧数= 28645  src_age= -1961 ms
+[14:48:39] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:39] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:39] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:40] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[2026-12-04 14:48:40] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.01s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.01s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:40] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:40] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:40] INFO  cloud_to_scan_node.cpp:173                 TF 缓存更新: laser_link <- rslidar  t=(0.0000,0.0000,0.0000)
+[2026-12-04 14:48:40] CPU load=6.51/7.73/8.23 IPv4 Udp +InErrors=0 +RcvbufErrors=0 | amcl(5124)=4% bt_navigator(8756)=5% cloud_to_scan_n(5115)=6% controller_serv(8748)=2% ekf_node(5103)=7% nav_cloud_self_(5117)=10% perception_heal(5119)=4% planner_server(8752)=1% pose_memory(5128)=16% rslidar_sdk_nod(5111)=15%
+[14:48:40] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:40] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:40] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 9 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 19 ms ｜ /scan 延迟 11 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:40] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                22 ms  帧数= 22694  src_age=   39 ms  data=   19 ms  ivl=  111 ms
+[14:48:40] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           8 ms  帧数=159747  src_age=     6 ms
+[14:48:40] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       16 ms  帧数=160411  src_age=    14 ms
+[14:48:40] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 95991  src_age=    34 ms
+[14:48:40] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  24 ms  帧数= 28655  src_age= -1961 ms
+[14:48:40] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:40] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:40] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:41] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:41] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:41] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[14:48:41] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:41] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:41] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 12 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:41] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                24 ms  帧数= 22704  src_age=   39 ms  data=   17 ms  ivl=  110 ms
+[14:48:41] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           7 ms  帧数=159797  src_age=     5 ms
+[14:48:41] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       20 ms  帧数=160461  src_age=    18 ms
+[14:48:41] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        30 ms  帧数= 96021  src_age=    38 ms
+[14:48:41] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  26 ms  帧数= 28665  src_age= -1961 ms
+[14:48:41] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:41] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:41] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:42] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:42] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:42] INFO  manda_can_bridge.cpp:4465                  [DRIVE] ACK01 | cmd(0.000, 0.000) actual_mode=0x01 fb(0.000,0.000) R=infm
+[14:48:42] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:42] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:42] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 14 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:42] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                28 ms  帧数= 22714  src_age=   39 ms  data=   14 ms  ivl=  103 ms
+[14:48:42] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           5 ms  帧数=159847  src_age=     3 ms
+[14:48:42] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                       24 ms  帧数=160511  src_age=    21 ms
+[14:48:42] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        34 ms  帧数= 96051  src_age=    41 ms
+[14:48:42] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  99 ms  帧数= 28674  src_age= -1861 ms
+[14:48:42] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:42] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（整链按时刻）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:42] WARN  localization_watchdog:1335                   [对齐] 本帧扫描无法配到扫描时刻的位姿（连续 1 帧）：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:42] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:43] INFO  cloud_to_scan_node.cpp:330                 cloud_to_scan: in=29700 out=29700 tf_fail=0 callback_gap_max=0.121s stamp_gap_max=0.104s input_age_max=33.4ms convert_max=11.3ms publish_max=3.6ms callback_max=12.4ms output_age_max=37.9ms
+[2026-12-04 14:48:43] WINDOW_10s 点云  in=29700 tf_fail=0 | 组帧戳 gap=0.104 s 到达 gap=0.121 s | 入口龄期=33 ms 转换=11.3 ms 发布=3.6 ms 回呼=12.4 ms 出口龄期=38 ms
+[14:48:43] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:43] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:43] RX eth1 pps=2441  MSOP_rx_queue=0 B
+[14:48:43] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:43] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:43] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 5 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 15 ms ｜ /scan 延迟 10 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:43] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                34 ms  帧数= 22724  src_age=   40 ms  data=    8 ms  ivl=   99 ms
+[14:48:43] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                           5 ms  帧数=159897  src_age=     3 ms
+[14:48:43] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        7 ms  帧数=160562  src_age=     5 ms
+[14:48:43] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        32 ms  帧数= 96081  src_age=    43 ms
+[14:48:43] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  98 ms  帧数= 28684  src_age= -1860 ms
+[14:48:43] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:43] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:43] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:43] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:44] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:44] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[14:48:44] INFO  manda_can_bridge.cpp:4647                  Battery: 49.8V -1.1A SOC=89% mode=2 estop=0
+[14:48:44] WARN  localization_watchdog:1540                   [自测] 本次检查距上一次已 1.00 s（>0.6 s）⇒ 本轮不把链路龄期/时间基跳变归因给传感器
+[14:48:44] INFO  localization_watchdog:1577                   [OK   ] 三维障碍链路（C++ 健康汇总）ok
+[14:48:44] INFO  localization_watchdog:1603                   [分段] /rslidar_points 延迟 4 ms（诊断订阅，积压可能来自它自己） ｜ /rslidar_points_nav 延迟 16 ms ｜ /scan 延迟 8 ms（每段 = 消息到达时 header.stamp 已多旧；均小 ⇒ 链路无积压，某段大 ⇒ 积压就在那一段。导航实际使用的是 /rslidar_points_nav 与 /scan 这两段）
+[14:48:44] INFO  localization_watchdog:1645                   [OK   ] 雷达 /scan                                32 ms  帧数= 22734  src_age=   39 ms  data=    9 ms  ivl=   99 ms
+[14:48:44] INFO  localization_watchdog:1712                   [OK   ] 轮速 /odom_wheel                          23 ms  帧数=159946  src_age=    21 ms
+[14:48:44] INFO  localization_watchdog:1712                   [OK   ] IMU /imu/data_raw                        9 ms  帧数=160612  src_age=     7 ms
+[14:48:44] INFO  localization_watchdog:1712                   [OK   ] EKF odom_combined→base_footprint        31 ms  帧数= 96111  src_age=    42 ms
+[14:48:44] INFO  localization_watchdog:1712                   [OK   ] AMCL map→odom_combined                  97 ms  帧数= 28694  src_age= -1861 ms
+[14:48:44] INFO  localization_watchdog:1766                   [OK   ] 位姿质量（扫描-地图吻合）   中位残差     0 mm  <0.10m 占比 85.7%  [5帧/5已对齐/5静止 漂移 0.000 m / 0.0° 图外 0%]
+[14:48:44] INFO  localization_watchdog:1777                   [对齐] 位姿取自扫描时刻（未取到）｜数据龄期 8 ms ｜接收间隔 100 ms ｜ map→odom 修正龄期 0 ms ｜ 归因=ok
+[14:48:44] WARN  localization_watchdog:1787                   [对齐] 最近一次采样被跳过：扫描时刻没有 odom_combined→base_footprint（Lookup would require extrapolation into the future.  Requested time 17）⇒ 本帧不参与判定，不使用最新位姿代替
+[14:48:44] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3
+[2026-12-04 14:48:45] HEALTH_SUMMARY TF 定位=OK(0.00s) | TF 里程计=OK(0.02s) | 三维障碍 /rslidar_points_nav=OK(0.01s) | 代价图订阅 三维障碍=ERR(0.00s) | 底盘反馈 /odom_wheel=OK(0.00s) | 扫描 /scan=OK(0.01s) | 点云 原始 /rslidar_points=OK(0.02s) | 运动执行权 /cmd_vel=OK(0.00s)
+[2026-12-04 14:48:45] GRAPH rviz=ON nodes=49 /rslidar_points_sub=3 /rslidar_points_nav_sub=1 /scan_sub=5 | stamp_gap_MAX(生命周期,非窗口): pts_lifeMax=1.200 pts_nav_lifeMax=- /scan_lifeMax=1.900
+[14:48:45] INFO  amcl_node.cpp:516                          Requesting no-motion update
+[14:48:45] INFO  manda_can_bridge.cpp:2218                  [MODE] feedback=0x01 (0x01 front/rear Ackermann) flag=0 state=3

@@ -96,18 +96,37 @@ public:
     // 固定关节：缓存 5 s 刷新一次足够；组合变化会立即重新查询
     tf_refresh_sec_ = declare_parameter<double>("tf_refresh_sec", 5.0);
     const int queue_depth = declare_parameter<int>("queue_depth", 10);
+    // ★ 2026-12-04：订阅端 QoS 可单独配置（发布端保持 RELIABLE 不变）。
+    //   背景（只读取证结论）：本节点用 SingleThreadedExecutor，onCloud 里的
+    //   publish(/scan) 一旦被慢的 RELIABLE 读者阻塞，本线程就无法继续确认
+    //   /rslidar_points 的样本 ⇒ 上游 RELIABLE 发布端被反压 ⇒ 停一会儿再
+    //   成串补发 ⇒ 本节点队列(depth=10)积压 ⇒ 帧龄期出现 ~900 ms 的尖峰。
+    //   订阅端改为 BEST_EFFORT + 小队列后，本节点不再向上游提供可靠确认，
+    //   且队列只保留最新帧，天然不积压旧帧。
+    //   默认值与改造前**完全一致**（reliable + queue_depth），便于 A/B 与回退。
+    const bool sub_reliable = declare_parameter<bool>("subscribe_reliable", true);
+    const int sub_depth_param = declare_parameter<int>("subscribe_depth", 0);
 
     const auto depth = static_cast<size_t>(queue_depth > 0 ? queue_depth : 10);
+    const auto sub_depth = static_cast<size_t>(
+      sub_depth_param > 0 ? sub_depth_param : queue_depth);
 
     // 预计算射线数：与 stock 一致，用 LaserScan 的 float 字段
     ranges_size_ = static_cast<uint32_t>(
       std::ceil((static_cast<float>(angle_max_) -
                  static_cast<float>(angle_min_)) / static_cast<float>(angle_increment_)));
 
-    // ★ QoS 核心：订阅 RELIABLE（发布方就是 RELIABLE，只有 RELIABLE 读取端
-    //   能拿满帧率），发布也 RELIABLE（下游 watchdog / rviz 历来按
-    //   RELIABLE 订阅，与 X10 时代行为一致）。
-    auto sub_qos = rclcpp::QoS(depth).reliable();
+    // ★ QoS 核心：发布端 RELIABLE（下游 watchdog / rviz 历来按 RELIABLE
+    //   订阅，与 X10 时代行为一致，本次不改）。
+    //   订阅端默认 RELIABLE（= 改造前行为）；subscribe_reliable:=false 时改
+    //   为 BEST_EFFORT，配合 subscribe_depth 小队列，用于验证「本节点不再
+    //   反压上游 RELIABLE 发布端」后旧帧积压是否消失。
+    rclcpp::QoS sub_qos = rclcpp::QoS(sub_depth);
+    if (sub_reliable) {
+      sub_qos.reliable();
+    } else {
+      sub_qos.best_effort();
+    }
     auto pub_qos = rclcpp::QoS(depth).reliable();
 
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
@@ -120,13 +139,14 @@ public:
 
     RCLCPP_INFO(
       get_logger(),
-      "cloud_to_scan: %s (reliable) -> %s (reliable) | frame=%s "
+      "cloud_to_scan: %s (%s depth=%zu) -> %s (reliable depth=%zu) | frame=%s "
       "z[%.2f,%.2f] ang[%.3f,%.3f] inc=%.6f range[%.2f,%.2f] inf=%d rays=%u "
-      "cache_tf=%d inline=%d depth=%zu",
-      input_topic_.c_str(), output_topic_.c_str(), target_frame_.c_str(),
+      "cache_tf=%d inline=%d",
+      input_topic_.c_str(), sub_reliable ? "reliable" : "best_effort",
+      sub_depth, output_topic_.c_str(), depth, target_frame_.c_str(),
       min_height_, max_height_, angle_min_, angle_max_, angle_increment_,
       range_min_, range_max_, use_inf_ ? 1 : 0, ranges_size_,
-      use_latest_transform_ ? 1 : 0, inline_transform_ ? 1 : 0, depth);
+      use_latest_transform_ ? 1 : 0, inline_transform_ ? 1 : 0);
   }
 
 private:

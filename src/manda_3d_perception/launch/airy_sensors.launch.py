@@ -51,6 +51,9 @@ def generate_launch_description():
     scan_max_height = LaunchConfiguration('scan_max_height')
     scan_range_min = LaunchConfiguration('scan_range_min')
     scan_range_max = LaunchConfiguration('scan_range_max')
+    # ★ 2026-12-04：/rslidar_points 订阅端 QoS（发布端不变）
+    scan_sub_reliable = LaunchConfiguration('scan_sub_reliable')
+    scan_sub_depth = LaunchConfiguration('scan_sub_depth')
 
     # 用本包自带的雷达配置（关键差异：use_lidar_clock=false）。
     # 原工程那份 src/rslidar-workspace/.../config.yaml 仍是 use_lidar_clock=true，
@@ -175,6 +178,11 @@ def generate_launch_description():
             'inf_epsilon': 1.0,
             'transform_tolerance': 0.05,
             'queue_depth': 10,
+            # ★ 2026-12-04：订阅端 QoS 可 A/B（发布端保持 RELIABLE 不变）。
+            #   默认 = 改造前行为（reliable, depth 同 queue_depth）。
+            #   对照试验：scan_sub_reliable:=false scan_sub_depth:=1
+            'subscribe_reliable': scan_sub_reliable,
+            'subscribe_depth': scan_sub_depth,
         }],
     )
 
@@ -283,6 +291,15 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'scan_range_max', default_value='25.0',
             description='最大距离（slam_toolbox max_laser_range=25）'),
+        # ★ 2026-12-04 新增：只影响 cloud_to_scan 的**订阅端** QoS。
+        #   默认 true/0（= 沿用 queue_depth）与改造前完全一致，便于回退。
+        #   对照试验用：scan_sub_reliable:=false scan_sub_depth:=1
+        DeclareLaunchArgument(
+            'scan_sub_reliable', default_value='true',
+            description='/rslidar_points 订阅端是否用 RELIABLE（发布端始终 RELIABLE）'),
+        DeclareLaunchArgument(
+            'scan_sub_depth', default_value='0',
+            description='订阅队列深度；0 = 沿用 queue_depth'),
         DeclareLaunchArgument(
             'enable_nav_filter', default_value='true',
             description='启动导航专用自车点云过滤'

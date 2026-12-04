@@ -78,6 +78,9 @@ def generate_launch_description():
             "scan_min_height": LaunchConfiguration("airy_scan_min_height"),
             "scan_max_height": LaunchConfiguration("airy_scan_max_height"),
             "radar_config": LaunchConfiguration("airy_radar_config"),
+            # ★ 2026-12-04：cloud_to_scan 订阅端 QoS（发布端不变）
+            "scan_sub_reliable": LaunchConfiguration("airy_scan_sub_reliable"),
+            "scan_sub_depth": LaunchConfiguration("airy_scan_sub_depth"),
         }.items(),
     )
 
@@ -116,6 +119,14 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "airy_scan_max_height", default_value="0.90",
             description="切片上界（相对 laser_link，米）★ 唯一权威值，随雷达姿态变化"),
+        # ★ 2026-12-04：只影响 cloud_to_scan 的订阅端 QoS。
+        #   默认值与改造前一致（RELIABLE、深度=queue_depth），便于 A/B 与回退。
+        DeclareLaunchArgument(
+            "airy_scan_sub_reliable", default_value="true",
+            description="/rslidar_points 订阅端是否用 RELIABLE（发布端始终 RELIABLE）"),
+        DeclareLaunchArgument(
+            "airy_scan_sub_depth", default_value="0",
+            description="cloud_to_scan 订阅队列深度；0 = 沿用 queue_depth(10)"),
         DeclareLaunchArgument(
             "airy_radar_config",
             default_value=os.path.join(
